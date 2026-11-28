@@ -8,6 +8,7 @@
 - Painel lateral com interface própria em tema escuro.
 - Campo para enunciado e até oito alternativas.
 - Seleção de modelos configurados no backend.
+- Comparação paralela de até quatro modelos em uma única análise.
 - Análise didática com justificativas e indicação de confiança.
 - Histórico local das últimas 30 análises.
 - Backend Node.js com chave de API protegida no arquivo `.env`.
@@ -69,7 +70,7 @@ OPENROUTER_MODELS=openai/gpt-4o-mini,google/gemini-2.0-flash-001
 DEFAULT_MODEL=openai/gpt-4o-mini
 ```
 
-Use IDs de modelos que estejam disponíveis no catálogo do OpenRouter. A extensão consulta a lista permitida no backend, portanto a chave nunca é enviada ao navegador.
+Use IDs de modelos que estejam disponíveis no catálogo do OpenRouter. A extensão consulta a lista permitida no backend, portanto a chave nunca é enviada ao navegador. Para comparar modelos, configure pelo menos dois IDs separados por vírgula e marque **Comparar até 4 modelos em paralelo**.
 
 ## API
 
