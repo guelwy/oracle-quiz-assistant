@@ -24,14 +24,14 @@ A captura contínua **não** significa envio contínuo: as imagens permanecem no
 
 ## Arquitetura
 
-\`\`\`text
+```text
 desktop/       Aplicativo Electron para Windows
 server/        API Node.js e integração OpenRouter
 extension/     Extensão Chromium antiga, mantida como alternativa legada
 docs/          Privacidade e funcionamento da captura
-\`\`\`
+```
 
-O aplicativo desktop é a experiência principal. A extensão em \`extension/\` permanece no repositório para quem já a utiliza.
+O aplicativo desktop é a experiência principal. A extensão em `extension/` permanece no repositório para quem já a utiliza.
 
 ## Requisitos
 
@@ -45,42 +45,42 @@ O aplicativo desktop é a experiência principal. A extensão em \`extension/\` 
 1. Clone o repositório e abra a pasta do projeto no terminal.
 2. Instale as dependências do aplicativo e do servidor:
 
-\`\`\`bash
+```bash
 npm install
 npm install --prefix server
-\`\`\`
+```
 
-3. Crie \`server/.env\` a partir de \`server/.env.example\`.
-4. Preencha \`OPENROUTER_API_KEY\` com sua chave privada.
+3. Crie `server/.env` a partir de `server/.env.example`.
+4. Preencha `OPENROUTER_API_KEY` com sua chave privada.
 5. Inicie o backend e a janela desktop:
 
-\`\`\`bash
+```bash
 npm run dev
-\`\`\`
+```
 
-O backend fica disponível em \`http://127.0.0.1:8787\`. A janela Electron inicia junto com o comando de desenvolvimento.
+O backend fica disponível em `http://127.0.0.1:8787`. A janela Electron inicia junto com o comando de desenvolvimento.
 
 ### Configuração dos modelos
 
-No arquivo local \`server/.env\`:
+No arquivo local `server/.env`:
 
-\`\`\`env
+```env
 OPENROUTER_MODELS=openai/gpt-4o-mini,google/gemini-2.0-flash-001,deepseek/deepseek-v3.2
 OPENROUTER_VISION_MODELS=openai/gpt-4o-mini,google/gemini-2.0-flash-001
 DEFAULT_MODEL=openai/gpt-4o-mini
-\`\`\`
+```
 
-Use IDs de modelos que estejam disponíveis na sua conta e aceitem o formato de entrada desejado. Os modelos de visão precisam estar listados em \`OPENROUTER_VISION_MODELS\`. Para comparação, configure ao menos dois modelos compatíveis. A chave nunca é enviada ao aplicativo desktop.
+Use IDs de modelos que estejam disponíveis na sua conta e aceitem o formato de entrada desejado. Os modelos de visão precisam estar listados em `OPENROUTER_VISION_MODELS`. Para comparação, configure ao menos dois modelos compatíveis. A chave nunca é enviada ao aplicativo desktop.
 
 ## Criar instalador do Windows
 
-Depois de instalar as dependências e configurar \`server/.env\`, execute:
+Depois de instalar as dependências e configurar `server/.env`, execute:
 
-\`\`\`bash
+```bash
 npm run build:win
-\`\`\`
+```
 
-O instalador NSIS será gerado em \`release/\`. O processo de build inclui a pasta do servidor e suas dependências locais. Não publique instaladores que contenham uma chave pessoal. Para distribuir o aplicativo, cada pessoa deve configurar sua própria chave no arquivo de ambiente do servidor.
+O instalador NSIS será gerado em `release/`. O processo de build inclui a pasta do servidor e suas dependências locais. Não publique instaladores que contenham uma chave pessoal. Para distribuir o aplicativo, cada pessoa deve configurar sua própria chave no arquivo de ambiente do servidor.
 
 ## Como usar
 
@@ -96,17 +96,17 @@ O aplicativo não digita, não clica em respostas e não envia formulários. A a
 
 ## API
 
-- \`GET /health\`: estado do servidor.
-- \`GET /api/analyze/models\`: modelos de texto e modelos com visão permitidos.
-- \`POST /api/analyze\`: análise de texto ou de uma imagem de estudo.
+- `GET /health`: estado do servidor.
+- `GET /api/analyze/models`: modelos de texto e modelos com visão permitidos.
+- `POST /api/analyze`: análise de texto ou de uma imagem de estudo.
 
-Para análise com imagem, a API exige \`practiceModeConfirmed: true\`, aceita no máximo uma imagem JPEG, PNG ou WEBP e limita o tamanho do arquivo. O servidor valida os modelos de visão separadamente.
+Para análise com imagem, a API exige `practiceModeConfirmed: true`, aceita no máximo uma imagem JPEG, PNG ou WEBP e limita o tamanho do arquivo. O servidor valida os modelos de visão separadamente.
 
 ## Testes
 
-\`\`\`bash
+```bash
 npm test
-\`\`\`
+```
 
 ## Privacidade e segurança
 
@@ -114,8 +114,8 @@ npm test
 - O indicador de captura permanece visível enquanto a sessão estiver ativa.
 - Capturas são processadas localmente até você solicitar uma análise.
 - O histórico é armazenado localmente no perfil do aplicativo.
-- A chave OpenRouter fica em \`server/.env\`, nunca no frontend, no repositório ou em commits.
-- \`.env\`, \`node_modules\`, \`dist\` e \`release\` são ignorados pelo Git.
+- A chave OpenRouter fica em `server/.env`, nunca no frontend, no repositório ou em commits.
+- `.env`, `node_modules`, `dist` e `release` são ignorados pelo Git.
 - Consulte [docs/PRIVACY.md](docs/PRIVACY.md) para detalhes.
 
 ## Licença
