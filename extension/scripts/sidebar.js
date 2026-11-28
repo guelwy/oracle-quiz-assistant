@@ -3,6 +3,7 @@ const $ = (selector) => document.querySelector(selector);
 const questionInput = $("#question");
 const alternativesEl = $("#alternatives");
 const modelSelect = $("#model");
+const compareToggle = $("#compare-models");
 const analyzeButton = $("#analyze");
 let lastAnswer = "";
 
@@ -71,7 +72,7 @@ async function renderHistory() {
     button.addEventListener("click", () => {
       questionInput.value = item.question;
       alternativesEl.replaceChildren();
-      item.alternatives.forEach(addAlternative);
+      (item.alternatives || []).forEach(addAlternative);
       showAnswer(item.answer);
     });
     container.append(button);
@@ -86,20 +87,29 @@ analyzeButton.addEventListener("click", async () => {
     return;
   }
   analyzeButton.disabled = true;
-  analyzeButton.querySelector("span").textContent = "ANALISANDO...";
+  analyzeButton.querySelector("span").textContent = compareToggle.checked ? "COMPARANDO MODELOS..." : "ANALISANDO...";
   $("#result-panel").hidden = false;
   $("#result").textContent = "Lendo o enunciado e organizando o raciocínio...";
   try {
     const response = await fetch(`${API_BASE}/api/analyze`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, alternatives, model: modelSelect.value })
+      body: JSON.stringify({
+        question,
+        alternatives,
+        model: modelSelect.value,
+        mode: compareToggle.checked ? "compare" : "single"
+      })
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Falha na análise.");
-    showAnswer(data.answer);
+    const answer = data.mode === "compare"
+      ? data.analyses.map((item) => `MODELO: ${item.model}\n\n${item.error || item.answer}`).join("\n\n────────────────────────\n\n")
+      : data.answer;
+    showAnswer(answer);
+    const historyModel = data.mode === "compare" ? "Comparação de modelos" : data.model;
     const { history = [] } = await chrome.storage.local.get("history");
-    history.unshift({ question, alternatives, answer: data.answer, model: data.model, createdAt: Date.now() });
+    history.unshift({ question, alternatives, answer, model: historyModel, createdAt: Date.now() });
     await chrome.storage.local.set({ history: history.slice(0, 30) });
     await renderHistory();
   } catch (error) {
