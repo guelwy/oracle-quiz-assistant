@@ -1,11 +1,8 @@
-import { app, BrowserWindow, desktopCapturer, ipcMain, session } from "electron";
-import { spawn } from "node:child_process";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import fs from "node:fs";
+const { app, BrowserWindow, desktopCapturer, ipcMain, session } = require("electron");
+const { spawn } = require("node:child_process");
+const path = require("node:path");
+const fs = require("node:fs");
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 const API_URL = "http://127.0.0.1:8787";
 let mainWindow;
 let serverProcess;
@@ -20,7 +17,7 @@ function getServerDirectory() {
 
 async function serverIsReady() {
   try {
-    const response = await fetch(\`\${API_URL}/health\`, { signal: AbortSignal.timeout(1200) });
+    const response = await fetch(API_URL + "/health", { signal: AbortSignal.timeout(1200) });
     return response.ok;
   } catch {
     return false;
