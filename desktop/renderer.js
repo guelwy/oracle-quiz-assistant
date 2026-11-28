@@ -11,7 +11,8 @@ const state = {
   busy: false,
   lastImage: null,
   lastSample: null,
-  lastAnswer: ""
+  lastAnswer: "",
+  modelsAvailable: false
 };
 
 function setServerStatus(status) {
@@ -30,6 +31,7 @@ async function loadModels() {
       if (!response.ok) throw new Error("API indisponível");
       const data = await response.json();
       const models = data.visionModels || [];
+      state.modelsAvailable = models.length > 0;
       select.replaceChildren();
       for (const model of models) {
         const option = document.createElement("option");
@@ -44,12 +46,14 @@ async function loadModels() {
         select.append(option);
         $("#analyze").disabled = true;
       }
+      updateAnalyzeButton();
       return;
     } catch (error) {
       lastError = error;
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
   }
+  state.modelsAvailable = false;
   select.replaceChildren();
   const option = document.createElement("option");
   option.value = "";
@@ -95,7 +99,7 @@ function setCaptureButtons(active, paused = false) {
 }
 
 function updateAnalyzeButton() {
-  $("#analyze").disabled = !state.lastImage || !$("#practice-confirm").checked || state.busy;
+  $("#analyze").disabled = !state.modelsAvailable || !state.lastImage || !$("#practice-confirm").checked || state.busy;
 }
 
 function sampleFrame() {
