@@ -101,6 +101,7 @@ function createWindow() {
   });
 
   mainWindow.setAlwaysOnTop(true, "floating");
+  mainWindow.setContentProtection(true);
   mainWindow.loadFile(path.join(__dirname, "index.html"));
   mainWindow.once("ready-to-show", () => mainWindow.show());
 
@@ -121,7 +122,9 @@ ipcMain.handle("capture:list-sources", async () => {
     fetchWindowIcons: true
   });
 
-  return sources.map((source) => ({
+  return sources
+    .filter((source) => !source.name.toLowerCase().includes("oracle quiz assistant"))
+    .map((source) => ({
     id: source.id,
     name: source.name,
     thumbnail: source.thumbnail.toDataURL()
