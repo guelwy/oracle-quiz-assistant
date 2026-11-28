@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src http://127.0.0.1:8787">
+  <title>Oracle Quiz Assistant</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="window-shell">
+    <header class="titlebar">
+      <div class="brand">
+        <div class="brand-mark">OQ</div>
+        <div><strong>ORACLE <span>QUIZ</span></strong><small>FLOATING STUDY COMPANION · 0.2.0</small></div>
+      </div>
+      <div class="window-actions">
+        <button id="minimize" class="window-button" aria-label="Minimizar">−</button>
+        <button id="close" class="window-button close" aria-label="Fechar">×</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div class="intro-line"><span class="eyebrow">NEURAL STUDY SPACE</span><span id="server-status" class="server-status">Conectando API...</span></div>
+        <h1>Estude o que<br>está na sua tela.</h1>
+        <p>Escolha uma janela, acompanhe mudanças e envie uma captura somente quando quiser analisar.</p>
+      </section>
+
+      <section class="panel safety-panel">
+        <label class="confirm-row">
+          <input id="practice-confirm" type="checkbox">
+          <span>Confirmo que vou usar apenas materiais de estudo e exercícios de prática, não provas ou avaliações em andamento.</span>
+        </label>
+        <p class="hint">A captura fica no computador até você clicar em “Analisar captura”.</p>
+      </section>
+
+      <section class="panel capture-panel">
+        <div class="section-heading">
+          <div><span class="eyebrow">01 / CAPTURA LOCAL</span><h2>Fonte de captura</h2></div>
+          <span id="capture-indicator" class="capture-indicator"><i></i> INATIVO</span>
+        </div>
+
+        <div class="source-row">
+          <select id="capture-source" aria-label="Janela ou monitor">
+            <option value="">Carregando janelas e monitores...</option>
+          </select>
+          <button id="refresh-sources" class="icon-button" title="Atualizar fontes">↻</button>
+        </div>
+
+        <div class="settings-row">
+          <label for="capture-interval">Intervalo</label>
+          <select id="capture-interval">
+            <option value="3">3 segundos</option>
+            <option value="5" selected>5 segundos</option>
+            <option value="10">10 segundos</option>
+            <option value="15">15 segundos</option>
+            <option value="30">30 segundos</option>
+          </select>
+        </div>
+
+        <div class="capture-actions">
+          <button id="start-capture" class="primary-button">INICIAR CAPTURA <span>↗</span></button>
+          <button id="pause-capture" class="secondary-button" disabled>PAUSAR</button>
+          <button id="stop-capture" class="secondary-button danger" disabled>PARAR</button>
+        </div>
+
+        <div class="preview-wrap">
+          <div class="preview-top"><span>PRÉVIA LOCAL</span><span id="frame-status">Aguardando captura</span></div>
+          <img id="capture-preview" alt="Prévia da última captura" hidden>
+          <div id="preview-placeholder" class="preview-placeholder">A imagem aparecerá aqui.<br><small>Nenhuma captura é enviada automaticamente.</small></div>
+        </div>
+      </section>
+
+      <section class="panel analysis-panel">
+        <div class="section-heading">
+          <div><span class="eyebrow">02 / EXPLICAÇÃO</span><h2>Analisar material</h2></div>
+        </div>
+        <label for="question">O que você quer entender? <span class="optional">· opcional</span></label>
+        <textarea id="question" rows="3" maxlength="4000" placeholder="Ex.: Explique o conceito e mostre como chegar à solução."></textarea>
+
+        <div class="settings-row">
+          <label for="model">Modelo de visão</label>
+          <select id="model"><option value="">Carregando modelos...</option></select>
+        </div>
+        <label class="compare-row"><input id="compare-models" type="checkbox"><span>Comparar até 4 modelos compatíveis</span></label>
+
+        <button id="analyze" class="primary-button analyze-button" disabled>ANALISAR CAPTURA <span>✦</span></button>
+        <p class="hint">A análise exige confirmação manual e usa apenas a imagem mais recente.</p>
+      </section>
+
+      <section id="result-panel" class="panel result-panel" hidden>
+        <div class="section-heading"><div><span class="eyebrow">03 / RESULTADO</span><h2>Explicação</h2></div><button id="copy-result" class="text-button">Copiar</button></div>
+        <pre id="result"></pre>
+      </section>
+
+      <section class="panel history-panel">
+        <div class="section-heading"><div><span class="eyebrow">LOCAL</span><h2>Histórico recente</h2></div><button id="clear-history" class="text-button">Limpar</button></div>
+        <div id="history" class="history-list"><p class="empty-state">Suas análises ficarão salvas neste dispositivo.</p></div>
+      </section>
+    </main>
+
+    <footer><span>ORACLE QUIZ ASSISTANT</span><span>CAPTURA TRANSPARENTE · ENVIO MANUAL</span></footer>
+  </div>
+  <video id="capture-video" autoplay muted playsinline></video>
+  <canvas id="capture-canvas"></canvas>
+  <script src="renderer.js"></script>
+</body>
+</html>
