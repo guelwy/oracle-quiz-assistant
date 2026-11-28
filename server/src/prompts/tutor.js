@@ -1,6 +1,6 @@
 export function buildTutorMessages({ question, alternatives = [], modelMode, images = [] }) {
   const choices = alternatives.length
-    ? alternatives.map((item, index) => \`\${String.fromCharCode(65 + index)}. \${item}\`).join("\n")
+    ? alternatives.map((item, index) => `${String.fromCharCode(65 + index)}. ${item}`).join("\n")
     : "Nenhuma alternativa foi separada. Considere as opções incluídas no material.";
 
   const modeInstruction = modelMode === "compare"
@@ -22,8 +22,8 @@ export function buildTutorMessages({ question, alternatives = [], modelMode, ima
 
   const userText = [
     "Analise este material exclusivamente para fins de estudo e prática.",
-    question ? \`CONTEXTO OU PEDIDO:\n\${question}\` : "",
-    \`ALTERNATIVAS:\n\${choices}\`
+    question ? `CONTEXTO OU PEDIDO:\n${question}` : "",
+    `ALTERNATIVAS:\n${choices}`
   ].filter(Boolean).join("\n\n");
 
   const content = [{ type: "text", text: userText }];
@@ -31,7 +31,7 @@ export function buildTutorMessages({ question, alternatives = [], modelMode, ima
     content.push({
       type: "image_url",
       image_url: {
-        url: \`data:\${image.mimeType};base64,\${image.data}\`
+        url: `data:${image.mimeType};base64,${image.data}`
       }
     });
   }
