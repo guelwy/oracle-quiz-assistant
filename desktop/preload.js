@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("oracleDesktop", {
   listCaptureSources: () => ipcRenderer.invoke("capture:list-sources"),
