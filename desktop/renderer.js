@@ -17,39 +17,45 @@ const state = {
 function setServerStatus(status) {
   const element = $("#server-status");
   element.textContent = status.message || (status.ready ? "Servidor conectado" : "Servidor indisponível");
-  element.className = \`server-status \${status.ready ? "ready" : "error"}\`;
+  element.className = `server-status ${status.ready ? "ready" : "error"}`;
   if (status.ready) loadModels();
 }
 
 async function loadModels() {
   const select = $("#model");
-  try {
-    const response = await fetch(\`\${API_BASE}/api/analyze/models\`);
-    if (!response.ok) throw new Error("API indisponível");
-    const data = await response.json();
-    const models = data.visionModels || [];
-    select.replaceChildren();
-    for (const model of models) {
-      const option = document.createElement("option");
-      option.value = model;
-      option.textContent = model;
-      select.append(option);
+  let lastError;
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    try {
+      const response = await fetch(`${API_BASE}/api/analyze/models`);
+      if (!response.ok) throw new Error("API indisponível");
+      const data = await response.json();
+      const models = data.visionModels || [];
+      select.replaceChildren();
+      for (const model of models) {
+        const option = document.createElement("option");
+        option.value = model;
+        option.textContent = model;
+        select.append(option);
+      }
+      if (!models.length) {
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "Configure OPENROUTER_VISION_MODELS";
+        select.append(option);
+        $("#analyze").disabled = true;
+      }
+      return;
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 500));
     }
-    if (!models.length) {
-      const option = document.createElement("option");
-      option.value = "";
-      option.textContent = "Configure OPENROUTER_VISION_MODELS";
-      select.append(option);
-      $("#analyze").disabled = true;
-    }
-  } catch {
-    select.replaceChildren();
-    const option = document.createElement("option");
-    option.value = "";
-    option.textContent = "Servidor indisponível";
-    select.append(option);
-    setServerStatus({ ready: false, message: "API não encontrada" });
   }
+  select.replaceChildren();
+  const option = document.createElement("option");
+  option.value = "";
+  option.textContent = "Servidor indisponível";
+  select.append(option);
+  setServerStatus({ ready: false, message: lastError?.message || "API não encontrada" });
 }
 
 async function refreshSources() {
@@ -135,7 +141,7 @@ function captureFrame() {
   $("#capture-preview").src = state.lastImage;
   $("#capture-preview").hidden = false;
   $("#preview-placeholder").hidden = true;
-  $("#frame-status").textContent = \`Atualizada às \${new Date().toLocaleTimeString("pt-BR")}\`;
+  $("#frame-status").textContent = `Atualizada às ${new Date().toLocaleTimeString("pt-BR")}`;
   updateAnalyzeButton();
 }
 
@@ -238,7 +244,7 @@ async function renderHistory() {
     button.type = "button";
     button.textContent = item.question || "Análise de captura";
     const meta = document.createElement("small");
-    meta.textContent = \`\${item.model} · \${new Date(item.createdAt).toLocaleString("pt-BR")}\`;
+    meta.textContent = `${item.model} · ${new Date(item.createdAt).toLocaleString("pt-BR")}`;
     button.append(meta);
     button.addEventListener("click", () => showAnswer(item.answer));
     container.append(button);
@@ -262,7 +268,7 @@ async function analyzeCapture() {
   const base64 = state.lastImage.split(",")[1];
 
   try {
-    const response = await fetch(\`\${API_BASE}/api/analyze\`, {
+    const response = await fetch(`${API_BASE}/api/analyze`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -278,7 +284,7 @@ async function analyzeCapture() {
     if (!response.ok) throw new Error(data.error || "Falha na análise.");
 
     const answer = data.mode === "compare"
-      ? data.analyses.map((item) => \`MODELO: \${item.model}\n\n\${item.error || item.answer}\`).join("\n\n────────────────────────\n\n")
+      ? data.analyses.map((item) => `MODELO: ${item.model}\n\n${item.error || item.answer}`).join("\n\n────────────────────────\n\n")
       : data.answer;
     showAnswer(answer);
 
@@ -292,7 +298,7 @@ async function analyzeCapture() {
     localStorage.setItem("oracle-history", JSON.stringify(history.slice(0, 30)));
     await renderHistory();
   } catch (error) {
-    showAnswer(\`Não foi possível analisar: \${error.message}\n\nConfira o servidor, os créditos da conta OpenRouter e a lista de modelos com visão.\`);
+    showAnswer(`Não foi possível analisar: ${error.message}\n\nConfira o servidor, os créditos da conta OpenRouter e a lista de modelos com visão.`);
   } finally {
     state.busy = false;
     $("#analyze").textContent = "ANALISAR CAPTURA ✦";
@@ -307,7 +313,10 @@ $("#refresh-sources").addEventListener("click", refreshSources);
 $("#capture-interval").addEventListener("change", () => {
   if (state.stream && !state.paused) beginTimer();
 });
-$("#practice-confirm").addEventListener("change", updateAnalyzeButton);
+$("#practice-confirm").addEventListener("change", () => {
+  if (!$("#practice-confirm").checked && state.stream) stopCapture();
+  updateAnalyzeButton();
+});
 $("#analyze").addEventListener("click", analyzeCapture);
 $("#minimize").addEventListener("click", () => window.oracleDesktop.minimize());
 $("#close").addEventListener("click", () => window.oracleDesktop.close());
