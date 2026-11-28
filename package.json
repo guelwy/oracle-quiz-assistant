@@ -25,7 +25,7 @@
       {
         "from": "server",
         "to": "server",
-        "filter": ["**/*", "!**/.env.example"]
+        "filter": ["**/*", "**/.env", "!**/.env.example"]
       }
     ],
     "directories": { "output": "release" },
