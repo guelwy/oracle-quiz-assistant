@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Oracle Quiz Assistant",
-  "version": "0.1.0",
-  "description": "Assistente de estudos que explica questões e compara modelos de IA.",
+  "name": "Oracle Quiz Assistant (Legacy)",
+  "version": "0.2.0",
+  "description": "Painel de estudos legado para navegadores Chromium. A experiência principal agora é o aplicativo desktop para Windows.",
   "permissions": ["storage", "sidePanel"],
   "host_permissions": ["http://localhost:8787/*"],
   "background": {
@@ -12,6 +12,6 @@
     "default_path": "sidebar.html"
   },
   "action": {
-    "default_title": "Abrir Oracle Quiz Assistant"
+    "default_title": "Abrir Oracle Quiz Assistant (Legacy)"
   }
 }
