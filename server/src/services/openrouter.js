@@ -1,15 +1,25 @@
 const BASE_URL = process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1";
 
-export function getAllowedModels() {
-  return (process.env.OPENROUTER_MODELS || "openai/gpt-4o-mini")
+function parseModelList(value, fallback = []) {
+  return (value || fallback.join(","))
     .split(",")
     .map((model) => model.trim())
     .filter(Boolean);
 }
 
+export function getAllowedModels() {
+  return [...new Set(parseModelList(process.env.OPENROUTER_MODELS, ["openai/gpt-4o-mini"]))];
+}
+
+export function getVisionModels() {
+  const allowed = new Set(getAllowedModels());
+  return [...new Set(parseModelList(process.env.OPENROUTER_VISION_MODELS))]
+    .filter((model) => allowed.has(model));
+}
+
 export async function askOpenRouter({ model, messages }) {
   const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) {
+  if (!apiKey || apiKey === "coloque_sua_chave_aqui") {
     const error = new Error("OPENROUTER_API_KEY não configurada no servidor.");
     error.status = 503;
     throw error;
@@ -20,14 +30,14 @@ export async function askOpenRouter({ model, messages }) {
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
-      "HTTP-Referer": process.env.APP_URL || "http://localhost:8787",
+      "HTTP-Referer": process.env.APP_URL || "http://127.0.0.1:8787",
       "X-Title": process.env.APP_NAME || "Oracle Quiz Assistant"
     },
     body: JSON.stringify({
       model,
       messages,
       temperature: 0.2,
-      max_tokens: 1400
+      max_tokens: 1600
     }),
     signal: AbortSignal.timeout(60000)
   });
@@ -40,11 +50,15 @@ export async function askOpenRouter({ model, messages }) {
   }
 
   const answer = payload?.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim()) {
+  const normalizedAnswer = Array.isArray(answer)
+    ? answer.map((part) => part?.text || "").join("\n")
+    : answer;
+
+  if (typeof normalizedAnswer !== "string" || !normalizedAnswer.trim()) {
     const error = new Error("O modelo não retornou uma resposta textual.");
     error.status = 502;
     throw error;
   }
 
-  return { answer: answer.trim(), usage: payload.usage || null };
+  return { answer: normalizedAnswer.trim(), usage: payload.usage || null };
 }

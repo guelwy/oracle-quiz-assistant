@@ -1,0 +1,42 @@
+{
+  "name": "oracle-quiz-assistant",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Floating Windows study companion with user-controlled screen capture and OpenRouter vision models.",
+  "main": "desktop/main.js",
+  "scripts": {
+    "dev": "concurrently -k \"npm:server:dev\" \"npm:desktop:dev\"",
+    "server:dev": "npm --prefix server run dev",
+    "desktop:dev": "electron .",
+    "test": "npm --prefix server test",
+    "build:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "dev.guelwy.oraclequizassistant",
+    "productName": "Oracle Quiz Assistant",
+    "asar": true,
+    "files": ["desktop/**/*", "package.json"],
+    "extraResources": [
+      {
+        "from": "server",
+        "to": "server",
+        "filter": ["**/*", "**/.env", "!**/.env.example"]
+      }
+    ],
+    "directories": { "output": "release" },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
