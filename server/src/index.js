@@ -41,5 +41,5 @@ app.use((error, _req, res, _next) => {
 });
 
 app.listen(port, "127.0.0.1", () => {
-  console.log(\`Oracle Quiz Assistant API ativa em http://127.0.0.1:\${port}\`);
+  console.log(`Oracle Quiz Assistant API ativa em http://127.0.0.1:${port}`);
 });
