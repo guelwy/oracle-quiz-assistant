@@ -25,10 +25,10 @@ export async function askOpenRouter({ model, messages }) {
     throw error;
   }
 
-  const response = await fetch(\`\${BASE_URL}/chat/completions\`, {
+  const response = await fetch(`${BASE_URL}/chat/completions`, {
     method: "POST",
     headers: {
-      Authorization: \`Bearer \${apiKey}\`,
+      Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
       "HTTP-Referer": process.env.APP_URL || "http://127.0.0.1:8787",
       "X-Title": process.env.APP_NAME || "Oracle Quiz Assistant"
@@ -44,7 +44,7 @@ export async function askOpenRouter({ model, messages }) {
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(payload?.error?.message || \`OpenRouter respondeu com HTTP \${response.status}.\`);
+    const error = new Error(payload?.error?.message || `OpenRouter respondeu com HTTP ${response.status}.`);
     error.status = response.status === 429 ? 429 : 502;
     throw error;
   }
