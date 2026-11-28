@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Oracle Quiz Assistant</title>
+  <link rel="stylesheet" href="styles/sidebar.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">OQ</div>
+      <div class="brand-copy"><strong>ORACLE <span>QUIZ</span></strong><small>STUDY ASSISTANT · v0.1.0</small></div>
+      <span class="status-dot" title="Assistente pronto"></span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">NEURAL STUDY SPACE</p>
+      <h1>Vamos entender<br>essa questão.</h1>
+      <p class="muted">Insira o enunciado e as alternativas. A IA vai explicar o raciocínio, não apenas dar um palpite.</p>
+    </section>
+
+    <section class="form-panel">
+      <label for="question">ENUNCIADO</label>
+      <textarea id="question" rows="6" maxlength="8000" placeholder="Cole aqui o enunciado da questão..."></textarea>
+
+      <div class="field-heading"><label>ALTERNATIVAS <span class="optional">· opcional</span></label><button id="add-option" class="text-button" type="button">+ adicionar</button></div>
+      <div id="alternatives" class="alternatives"></div>
+
+      <label for="model">MODELO DE IA</label>
+      <select id="model"><option value="">Carregando modelos...</option></select>
+
+      <button id="analyze" class="primary-button" type="button"><span>ANALISAR QUESTÃO</span><span>↗</span></button>
+      <p class="microcopy">A análise é uma ferramenta de estudo. Confira conceitos e fontes antes de concluir.</p>
+    </section>
+
+    <section id="result-panel" class="result-panel" hidden>
+      <div class="result-heading"><span class="eyebrow">ANÁLISE CONCLUÍDA</span><button id="copy-result" class="text-button" type="button">Copiar</button></div>
+      <div id="result" class="result-content"></div>
+    </section>
+
+    <section class="history-panel">
+      <div class="field-heading"><h2>HISTÓRICO RECENTE</h2><button id="clear-history" class="text-button" type="button">Limpar</button></div>
+      <div id="history" class="history-list"><p class="muted">Suas análises aparecerão aqui.</p></div>
+    </section>
+    <footer><span>ORACLE QUIZ ASSISTANT</span><span>BUILT FOR LEARNING</span></footer>
+  </main>
+  <script src="scripts/sidebar.js"></script>
+</body>
+</html>
