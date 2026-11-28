@@ -24,3 +24,6 @@ jobs:
           node --check server/src/routes/analyze.js
           node --check server/src/services/openrouter.js
           node --check server/src/prompts/tutor.js
+          node --check desktop/main.js
+          node --check desktop/preload.js
+          node --check desktop/renderer.js
