@@ -27,6 +27,26 @@ app.use(cors({
 app.use(express.json({ limit: "5mb" }));
 app.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
 
+app.get("/", (_req, res) => {
+  res.type("html").send(`<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <title>Oracle Quiz Assistant</title>
+</head>
+<body style="margin:0;padding:48px 24px;background:#090b10;color:#f4f6fb;font-family:Arial,sans-serif">
+  <main style="max-width:640px;margin:8vh auto;padding:32px;border:1px solid #252b38;border-radius:16px;background:#11151e">
+    <p style="color:#8b9bb4;letter-spacing:.16em;font-size:12px">ORACLE QUIZ ASSISTANT</p>
+    <h1 style="margin-bottom:8px">API em execução</h1>
+    <p style="color:#b7c0d0;line-height:1.6">O servidor está ativo. A interface flutuante do Oracle é iniciada pelo aplicativo desktop.</p>
+    <p><a href="/health" style="color:#91baff">Verificar status do servidor</a></p>
+  </main>
+</body>
+</html>`);
+});
+
 app.get("/health", (_req, res) => res.json({ status: "ok", version: "0.2.0" }));
 app.use("/api/analyze", analyzeRouter);
 
