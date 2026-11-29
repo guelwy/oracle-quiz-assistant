@@ -47,6 +47,12 @@ async function loadModels() {
         $("#analyze").disabled = true;
       }
       updateAnalyzeButton();
+
+      // Update the connection indicator even if Electron's initial IPC status
+      // event arrived before the renderer registered its listener.
+      const status = $("#server-status");
+      status.textContent = "Servidor conectado";
+      status.className = "server-status ready";
       return;
     } catch (error) {
       lastError = error;
