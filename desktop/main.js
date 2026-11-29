@@ -62,9 +62,15 @@ function startServer() {
 
 async function ensureServer() {
   if (await serverIsReady()) return true;
-  startServer();
 
-  for (let attempt = 0; attempt < 24; attempt += 1) {
+  // In development, the root "npm run dev" command owns the backend.
+  // Wait for it instead of spawning a second server and racing for port 8787.
+  if (app.isPackaged) {
+    startServer();
+  }
+
+  const maxAttempts = app.isPackaged ? 24 : 60;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 500));
     if (await serverIsReady()) {
       mainWindow?.webContents.send("server:status", { ready: true, message: "Servidor conectado" });
@@ -74,7 +80,9 @@ async function ensureServer() {
 
   mainWindow?.webContents.send("server:status", {
     ready: false,
-    message: "Servidor indisponível. Confira Node.js, dependências e server/.env."
+    message: app.isPackaged
+      ? "Servidor indisponível. Confira Node.js, dependências e server/.env."
+      : "Servidor de desenvolvimento indisponível. Inicie o projeto com npm run dev."
   });
   return false;
 }
