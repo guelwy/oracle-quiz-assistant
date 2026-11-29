@@ -40,6 +40,10 @@ jobs:
         run: npm install
       - name: Install server dependencies
         run: npm install --prefix server
+      - name: Install bundled Chromium
+        run: npx --prefix server playwright install chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: server/.playwright-browsers
       - name: Build Windows NSIS installer
         run: npm run build:win
       - name: Verify installer exists
