@@ -8,7 +8,7 @@ O Oracle Quiz Assistant foi pensado para sessões de estudo iniciadas consciente
 2. O usuário escolhe uma janela ou monitor na lista exibida pelo aplicativo.
 3. O aplicativo inicia uma sessão de compartilhamento de tela do Electron. O indicador de captura permanece visível na janela.
 4. Os quadros são processados localmente para detectar mudanças visuais.
-5. Uma imagem só é enviada ao OpenRouter depois que o usuário clica em **Analisar captura**.
+5. Por padrão, as imagens permanecem locais. O usuário pode clicar em **Analisar captura** ou ativar explicitamente **Analisar automaticamente quando detectar uma mudança relevante**. Nesse segundo caso, cada nova captura que passar pelo filtro local de mudanças é enviada ao OpenRouter.
 
 A captura contínua não envia imagens continuamente. Não há captura escondida, inicialização automática com o Windows, gravação de áudio, keylogging, cliques automatizados ou preenchimento de respostas.
 
@@ -30,6 +30,7 @@ O histórico é salvo no localStorage do perfil Electron neste dispositivo. Ele 
 - **Pausar:** interrompe novas capturas sem encerrar a sessão de compartilhamento.
 - **Retomar:** volta a observar a fonte escolhida.
 - **Parar:** encerra as faixas de captura.
+- **Análise automática:** vem desativada e pode ser ligada/desligada pelo usuário; só funciona após a confirmação de uso em estudo/prática.
 - **Fechar:** encerra a janela e a sessão.
 
 ## Uso responsável

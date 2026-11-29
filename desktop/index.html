@@ -24,7 +24,7 @@
       <section class="intro">
         <div class="intro-line"><span class="eyebrow">NEURAL STUDY SPACE</span><span id="server-status" class="server-status">Conectando API...</span></div>
         <h1>Estude o que<br>está na sua tela.</h1>
-        <p>Escolha uma janela, acompanhe mudanças e envie uma captura somente quando quiser analisar.</p>
+        <p>Escolha uma janela, acompanhe mudanças e decida quando analisar, manualmente ou no modo automático.</p>
       </section>
 
       <section class="panel safety-panel">
@@ -32,7 +32,7 @@
           <input id="practice-confirm" type="checkbox">
           <span>Confirmo que vou usar apenas materiais de estudo e exercícios de prática, não provas ou avaliações em andamento.</span>
         </label>
-        <p class="hint">A captura fica no computador até você clicar em “Analisar captura”.</p>
+        <p class="hint">A captura fica no computador. O envio só ocorre ao clicar em analisar ou ativar a análise automática para materiais de prática.</p>
       </section>
 
       <section class="panel capture-panel">
@@ -68,7 +68,7 @@
         <div class="preview-wrap">
           <div class="preview-top"><span>PRÉVIA LOCAL</span><span id="frame-status">Aguardando captura</span></div>
           <img id="capture-preview" alt="Prévia da última captura" hidden>
-          <div id="preview-placeholder" class="preview-placeholder">A imagem aparecerá aqui.<br><small>Nenhuma captura é enviada automaticamente.</small></div>
+          <div id="preview-placeholder" class="preview-placeholder">A imagem aparecerá aqui.<br><small>O envio automático é opcional.</small></div>
         </div>
       </section>
 
@@ -84,10 +84,11 @@
           <select id="model"><option value="">Carregando modelos...</option></select>
         </div>
         <label class="compare-row"><input id="compare-models" type="checkbox"><span>Comparar até 4 modelos compatíveis</span></label>
+        <label class="compare-row"><input id="auto-analyze" type="checkbox"><span>Analisar automaticamente quando detectar uma mudança relevante</span></label>
 
         <button id="analyze" class="primary-button analyze-button" disabled>ANALISAR CAPTURA <span>✦</span></button>
         <p id="analyze-status" class="hint" role="status" aria-live="polite">Carregando os modelos de visão...</p>
-        <p class="hint">A análise exige confirmação manual e usa apenas a imagem mais recente.</p>
+        <p class="hint">A análise automática vem desativada. Ative-a somente para materiais de estudo e prática; cada imagem alterada será enviada ao modelo selecionado.</p>
       </section>
 
       <section id="result-panel" class="panel result-panel" hidden>
@@ -101,7 +102,7 @@
       </section>
     </main>
 
-    <footer><span>ORACLE QUIZ ASSISTANT</span><span>CAPTURA TRANSPARENTE · ENVIO MANUAL</span></footer>
+    <footer><span>ORACLE QUIZ ASSISTANT</span><span>CAPTURA TRANSPARENTE · ENVIO SOB CONTROLE</span></footer>
   </div>
   <video id="capture-video" autoplay muted playsinline></video>
   <canvas id="capture-canvas"></canvas>

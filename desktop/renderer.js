@@ -11,6 +11,8 @@ const state = {
   busy: false,
   lastImage: null,
   lastSample: null,
+  lastAnalyzedImage: null,
+  pendingAutoAnalysis: false,
   lastAnswer: "",
   modelsAvailable: false
 };
@@ -47,6 +49,7 @@ async function loadModels() {
         $("#analyze").disabled = true;
       }
       updateAnalyzeButton();
+      requestAutoAnalysis();
 
       // Update the connection indicator even if Electron's initial IPC status
       // event arrived before the renderer registered its listener.
@@ -124,7 +127,9 @@ function updateAnalyzeButton() {
             ? "Confirme o uso de material de estudo ou prática."
             : !hasCapture
               ? "Inicie a captura e aguarde a prévia da imagem."
-              : "Pronto para analisar a captura.";
+              : $("#auto-analyze").checked
+        ? "Análise automática ativa: novas mudanças relevantes serão analisadas em material de prática."
+        : "Pronto para analisar a captura.";
   }
   button.title = ready ? "Analisar a captura selecionada" : (status?.textContent || "Aguardando condições para análise");
 }
@@ -174,6 +179,7 @@ function captureFrame() {
   $("#preview-placeholder").hidden = true;
   $("#frame-status").textContent = `Atualizada às ${new Date().toLocaleTimeString("pt-BR")}`;
   updateAnalyzeButton();
+  requestAutoAnalysis();
 }
 
 video.addEventListener("loadeddata", () => {
@@ -209,6 +215,8 @@ async function startCapture() {
     state.paused = false;
     state.lastImage = null;
     state.lastSample = null;
+    state.lastAnalyzedImage = null;
+    state.pendingAutoAnalysis = false;
     state.stream.getVideoTracks()[0].addEventListener("ended", stopCapture, { once: true });
     setCaptureButtons(true, false);
     setCaptureStatus(true, "Captura iniciada");
@@ -286,6 +294,18 @@ async function renderHistory() {
   }
 }
 
+function requestAutoAnalysis() {
+  if (!$("#auto-analyze").checked || !$("#practice-confirm").checked || !state.lastImage) return;
+  if (!state.modelsAvailable || !$("#model").value) return;
+  if (state.lastImage === state.lastAnalyzedImage) return;
+  if (state.busy) {
+    state.pendingAutoAnalysis = true;
+    return;
+  }
+  state.pendingAutoAnalysis = false;
+  analyzeCapture();
+}
+
 async function analyzeCapture() {
   if (!$("#practice-confirm").checked) {
     alert("Confirme que o material é de estudo ou prática.");
@@ -293,6 +313,10 @@ async function analyzeCapture() {
   }
   if (!state.lastImage || state.busy) return;
 
+  const imageToAnalyze = state.lastImage;
+  const automatic = $("#auto-analyze").checked;
+  if (automatic && imageToAnalyze === state.lastAnalyzedImage) return;
+  state.lastAnalyzedImage = imageToAnalyze;
   state.busy = true;
   updateAnalyzeButton();
   $("#analyze").textContent = "ANALISANDO...";
@@ -300,7 +324,7 @@ async function analyzeCapture() {
   $("#result").textContent = "Enviando somente a captura selecionada para o modelo de visão...";
   const question = $("#question").value.trim() ||
     "Leia o material de estudo exibido na captura e explique os conceitos e o raciocínio passo a passo.";
-  const base64 = state.lastImage.split(",")[1];
+  const base64 = imageToAnalyze.split(",")[1];
 
   try {
     const response = await fetch(`${API_BASE}/api/analyze`, {
@@ -338,6 +362,12 @@ async function analyzeCapture() {
     state.busy = false;
     $("#analyze").textContent = "ANALISAR CAPTURA ✦";
     updateAnalyzeButton();
+    if ($("#auto-analyze").checked && state.lastImage !== imageToAnalyze) {
+      state.pendingAutoAnalysis = false;
+      requestAutoAnalysis();
+    } else {
+      state.pendingAutoAnalysis = false;
+    }
   }
 }
 
@@ -354,6 +384,10 @@ $("#practice-confirm").addEventListener("change", () => {
 });
 $("#model").addEventListener("change", updateAnalyzeButton);
 $("#analyze").addEventListener("click", analyzeCapture);
+$("#auto-analyze").addEventListener("change", () => {
+  state.pendingAutoAnalysis = false;
+  if ($( "#auto-analyze" ).checked) requestAutoAnalysis();
+});
 $("#minimize").addEventListener("click", () => window.oracleDesktop.minimize());
 $("#close").addEventListener("click", () => window.oracleDesktop.close());
 $("#copy-result").addEventListener("click", async () => {

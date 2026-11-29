@@ -4,7 +4,7 @@
 **Plataforma principal:** Windows 10/11  
 **Objetivo:** companheiro flutuante de estudos que observa, sob comando explícito, uma janela ou tela escolhida pelo usuário e transforma materiais de prática em explicações didáticas usando modelos multimodais do OpenRouter.
 
-> **Uso responsável:** o Oracle foi projetado para estudar materiais próprios, exercícios de prática e conteúdos de revisão. Não o utilize durante provas, avaliações em andamento, ambientes monitorados ou atividades nas quais assistência externa não seja permitida. A captura fica visível, pode ser pausada imediatamente e nenhuma imagem é enviada automaticamente: cada análise exige uma ação explícita.
+> **Uso responsável:** o Oracle foi projetado para estudar materiais próprios, exercícios de prática e conteúdos de revisão. Não o utilize durante provas, avaliações em andamento, ambientes monitorados ou atividades nas quais assistência externa não seja permitida. A captura fica visível, pode ser pausada imediatamente e nenhuma imagem é enviada por padrão: o modo automático exige ativação explícita pelo usuário.
 
 ## Funcionalidades
 
@@ -15,12 +15,13 @@
 - Detecção local de mudanças na imagem para evitar atualizações desnecessárias.
 - Prévia da captura antes de qualquer envio.
 - Confirmação de material de estudo antes de iniciar a captura e analisar imagens.
+- Análise manual ou automática opcional quando uma mudança visual relevante é detectada, sempre com confirmação prévia de uso em estudo/prática.
 - Envio de uma captura por vez para modelos com suporte a visão.
 - Análise individual ou comparação paralela de até quatro modelos.
 - Histórico local das últimas 30 análises.
 - Chave OpenRouter mantida exclusivamente no backend Node.js.
 
-A captura contínua **não** significa envio contínuo: as imagens permanecem no computador até você clicar em **Analisar captura**.
+A captura contínua não envia imagens por padrão. O envio ocorre ao clicar em **Analisar captura** ou, se você ativar explicitamente a opção, quando uma mudança visual relevante for detectada durante uma sessão de estudo/prática.
 
 ## Arquitetura
 
@@ -89,10 +90,10 @@ O instalador NSIS será gerado em `release/`. O processo de build inclui a pasta
 3. Escolha a janela ou o monitor que deseja acompanhar.
 4. Defina o intervalo de captura e clique em **Iniciar captura**.
 5. A prévia será atualizada quando houver mudanças visuais relevantes.
-6. Revise a imagem e, quando quiser, clique em **Analisar captura**.
+6. Por padrão, revise a imagem e clique em **Analisar captura**. Se quiser, ative **Analisar automaticamente quando detectar uma mudança relevante** para enviar novas capturas alteradas sem clicar a cada vez.
 7. Para interromper a observação, clique em **Parar**. **Pausar** interrompe as novas capturas sem encerrar a sessão.
 
-O aplicativo não digita, não clica em respostas e não envia formulários. A análise depende sempre de uma confirmação manual.
+O aplicativo não digita, não clica em respostas e não envia formulários. A análise exige a confirmação de material de estudo/prática. A análise automática é opcional e vem desativada.
 
 ## API
 
