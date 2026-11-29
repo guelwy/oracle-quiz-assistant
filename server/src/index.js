@@ -25,7 +25,9 @@ app.use(helmet());
 app.use(cors({
   origin(origin, callback) {
     if (isAllowedOrigin(origin)) return callback(null, true);
-    return callback(new Error("Origem não permitida."));
+    const error = new Error("Origem não permitida.");
+    error.status = 403;
+    return callback(error);
   }
 }));
 app.use(express.json({ limit: "5mb" }));
@@ -33,9 +35,12 @@ app.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: "draft-7", leg
 
 function requireLocalApiToken(req, res, next) {
   const expected = process.env.ORACLE_LOCAL_API_TOKEN;
-  if (process.env.VERCEL && !expected) return next();
+  if (!expected) return res.status(503).json({
+    error: process.env.VERCEL
+      ? "API protegida: configure ORACLE_LOCAL_API_TOKEN no ambiente da Vercel."
+      : "Token local da API não foi inicializado."
+  });
   const provided = req.get("x-oracle-api-token") || "";
-  if (!expected) return res.status(503).json({ error: "Token local da API não foi inicializado." });
   const expectedBuffer = Buffer.from(expected);
   const providedBuffer = Buffer.from(provided);
   if (expectedBuffer.length !== providedBuffer.length || !crypto.timingSafeEqual(expectedBuffer, providedBuffer)) {
