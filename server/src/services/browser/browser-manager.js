@@ -1,5 +1,3 @@
-import { chromium as playwrightChromium } from "playwright";
-
 function createHttpError(message, status = 400) {
   const error = new Error(message);
   error.status = status;
@@ -45,10 +43,7 @@ export function validateNavigationUrl(value, allowedOrigins) {
 }
 
 export class BrowserManager {
-  constructor({
-    chromium = playwrightChromium,
-    allowedOrigins = parseAllowedOrigins()
-  } = {}) {
+  constructor({ chromium = null, allowedOrigins = parseAllowedOrigins() } = {}) {
     this.chromium = chromium;
     this.allowedOrigins = allowedOrigins;
     this.browser = null;
@@ -57,16 +52,27 @@ export class BrowserManager {
     this.starting = false;
   }
 
+  async loadChromium() {
+    if (this.chromium) return this.chromium;
+    if (process.env.VERCEL) {
+      throw createHttpError(
+        "O Chromium persistente funciona no aplicativo desktop/local, não no ambiente serverless da Vercel.",
+        501
+      );
+    }
+    const { chromium } = await import("playwright");
+    this.chromium = chromium;
+    return chromium;
+  }
+
   async start() {
     if (this.browser) return this.getStatus();
     if (this.starting) throw createHttpError("O Chromium já está iniciando.", 409);
 
     this.starting = true;
     try {
-      this.browser = await this.chromium.launch({
-        headless: false,
-        args: ["--no-first-run"]
-      });
+      const chromium = await this.loadChromium();
+      this.browser = await chromium.launch({ headless: false, args: ["--no-first-run"] });
       this.context = await this.browser.newContext();
       this.page = await this.context.newPage();
       this.browser.on("disconnected", () => this.reset());
@@ -93,11 +99,7 @@ export class BrowserManager {
   async getStatus() {
     let title = null;
     if (this.page && !this.page.isClosed()) {
-      try {
-        title = await this.page.title();
-      } catch {
-        title = null;
-      }
+      try { title = await this.page.title(); } catch { title = null; }
     }
     return {
       running: Boolean(this.browser),

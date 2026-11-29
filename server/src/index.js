@@ -18,7 +18,8 @@ app.use(cors({
       origin.startsWith("chrome-extension://") ||
       origin.startsWith("moz-extension://") ||
       origin.startsWith("http://localhost") ||
-      origin.startsWith("http://127.0.0.1")
+      origin.startsWith("http://127.0.0.1") ||
+      (process.env.VERCEL_URL && origin === `https://${process.env.VERCEL_URL}`)
     ) {
       return callback(null, true);
     }
@@ -62,6 +63,12 @@ app.use((error, _req, res, _next) => {
   });
 });
 
-app.listen(port, "127.0.0.1", () => {
-  console.log(`Oracle Quiz Assistant API ativa em http://127.0.0.1:${port}`);
-});
+// Vercel imports the Express app as a serverless function. Local desktop mode
+// starts a persistent HTTP server so the Electron app can call localhost.
+if (!process.env.VERCEL) {
+  app.listen(port, "127.0.0.1", () => {
+    console.log(`Oracle Quiz Assistant API ativa em http://127.0.0.1:${port}`);
+  });
+}
+
+export default app;
