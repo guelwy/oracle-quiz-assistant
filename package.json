@@ -32,7 +32,7 @@
       {
         "from": "server",
         "to": "server",
-        "filter": ["**/*", "**/.env", "!**/.env.example"]
+        "filter": ["**/*", "!**/.env", "!**/.env.*", "**/.env.example"]
       }
     ],
     "directories": { "output": "release" },
