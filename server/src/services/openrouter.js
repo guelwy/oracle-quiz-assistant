@@ -1,4 +1,5 @@
 const BASE_URL = process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1";
+const MAX_OUTPUT_TOKENS = Number.parseInt(process.env.OPENROUTER_MAX_TOKENS || "512", 10);
 
 function parseModelList(value, fallback = []) {
   return (value || fallback.join(","))
@@ -8,12 +9,20 @@ function parseModelList(value, fallback = []) {
 }
 
 export function getAllowedModels() {
-  return [...new Set(parseModelList(process.env.OPENROUTER_MODELS, ["openai/gpt-4o-mini"]))];
+  return [...new Set(parseModelList(process.env.OPENROUTER_MODELS, [
+    "google/gemma-4-26b-a4b-it:free",
+    "openrouter/free",
+    "google/gemini-3.1-flash-lite"
+  ]))];
 }
 
 export function getVisionModels() {
   const allowed = new Set(getAllowedModels());
-  return [...new Set(parseModelList(process.env.OPENROUTER_VISION_MODELS))]
+  return [...new Set(parseModelList(process.env.OPENROUTER_VISION_MODELS, [
+    "google/gemma-4-26b-a4b-it:free",
+    "openrouter/free",
+    "google/gemini-3.1-flash-lite"
+  ]))]
     .filter((model) => allowed.has(model));
 }
 
@@ -37,7 +46,9 @@ export async function askOpenRouter({ model, messages }) {
       model,
       messages,
       temperature: 0.2,
-      max_tokens: 1600
+      max_tokens: Number.isInteger(MAX_OUTPUT_TOKENS) && MAX_OUTPUT_TOKENS > 0
+        ? Math.min(MAX_OUTPUT_TOKENS, 512)
+        : 512
     }),
     signal: AbortSignal.timeout(60000)
   });
