@@ -1,104 +1,123 @@
 # Oracle Quiz Assistant
 
-**Versão:** 0.1.0  
-**Objetivo:** extensão de navegador para apoiar os estudos com explicações de questões e modelos de IA via OpenRouter.
+**Versão:** 0.2.0  
+**Plataforma principal:** Windows 10/11  
+**Objetivo:** companheiro flutuante de estudos que observa, sob comando explícito, uma janela ou tela escolhida pelo usuário e transforma materiais de prática em explicações didáticas usando modelos multimodais do OpenRouter.
 
-## O que já existe
+> **Uso responsável:** o Oracle foi projetado para estudar materiais próprios, exercícios de prática e conteúdos de revisão. Não o utilize durante provas, avaliações em andamento, ambientes monitorados ou atividades nas quais assistência externa não seja permitida. A captura fica visível, pode ser pausada imediatamente e nenhuma imagem é enviada automaticamente: cada análise exige uma ação explícita.
 
-- Painel lateral com interface própria em tema escuro.
-- Campo para enunciado e até oito alternativas.
-- Seleção de modelos configurados no backend.
-- Comparação paralela de até quatro modelos em uma única análise.
-- Análise didática com justificativas e indicação de confiança.
+## Funcionalidades
+
+- Janela desktop compacta, redimensionável e sempre no topo.
+- Seleção explícita de uma janela ou monitor para captura.
+- Captura local contínua em intervalo configurável.
+- Indicador visual de captura ativa, com controles de pausar, retomar e encerrar.
+- Detecção local de mudanças na imagem para evitar atualizações desnecessárias.
+- Prévia da captura antes de qualquer envio.
+- Confirmação de material de estudo antes de iniciar a captura e analisar imagens.
+- Envio de uma captura por vez para modelos com suporte a visão.
+- Análise individual ou comparação paralela de até quatro modelos.
 - Histórico local das últimas 30 análises.
-- Backend Node.js com chave de API protegida no arquivo `.env`.
+- Chave OpenRouter mantida exclusivamente no backend Node.js.
 
-> O projeto é uma ferramenta de aprendizagem. Ele explica conceitos e raciocínios, mas não automatiza o preenchimento nem o envio de avaliações.
+A captura contínua **não** significa envio contínuo: as imagens permanecem no computador até você clicar em **Analisar captura**.
 
-## Estrutura
+## Arquitetura
 
 ```text
-extension/   Extensão Manifest V3 para navegadores Chromium
-server/      API Node.js e integração OpenRouter
+desktop/       Aplicativo Electron para Windows
+server/        API Node.js e integração OpenRouter
+extension/     Extensão Chromium antiga, mantida como alternativa legada
+docs/          Privacidade e funcionamento da captura
 ```
+
+O aplicativo desktop é a experiência principal. A extensão em `extension/` permanece no repositório para quem já a utiliza.
 
 ## Requisitos
 
+- Windows 10 ou Windows 11.
 - Node.js 20 ou superior.
-- Opera GX atualizado (ou navegador Chromium compatível com Manifest V3 e Side Panel).
-- Chave de API do OpenRouter.
+- Chave de API do OpenRouter e créditos disponíveis na conta.
+- Permissão do Windows para compartilhar a janela ou tela escolhida.
 
-## Configurar o servidor
+## Instalação e execução em desenvolvimento
 
-No terminal, entre na pasta `server`:
+1. Clone o repositório e abra a pasta do projeto no terminal.
+2. Instale as dependências do aplicativo e do servidor:
 
 ```bash
-cd server
 npm install
+npm install --prefix server
 ```
 
-Crie um arquivo chamado `.env` copiando o conteúdo de `.env.example` e preencha `OPENROUTER_API_KEY`. Você também pode ajustar `OPENROUTER_MODELS` com os IDs dos modelos disponíveis na sua conta OpenRouter.
-
-Inicie a API:
+3. Crie `server/.env` a partir de `server/.env.example`.
+4. Preencha `OPENROUTER_API_KEY` com sua chave privada.
+5. Inicie o backend e a janela desktop:
 
 ```bash
 npm run dev
 ```
 
-Acesse `http://localhost:8787/health`. A resposta esperada é:
+O backend fica disponível em `http://127.0.0.1:8787`. A janela Electron inicia junto com o comando de desenvolvimento.
 
-```json
-{"status":"ok","version":"0.1.0"}
-```
+### Configuração dos modelos
 
-## Instalar a extensão no Opera GX
-
-1. Abra `opera://extensions`.
-2. Ative o **Modo de desenvolvedor**.
-3. Clique em **Carregar extensão descompactada**.
-4. Selecione a pasta `extension`.
-5. Clique no ícone da extensão para abrir o painel.
-
-Mantenha o servidor rodando enquanto usar a extensão.
-
-## Configuração dos modelos
-
-No arquivo `server/.env`:
+No arquivo local `server/.env`:
 
 ```env
-OPENROUTER_MODELS=openai/gpt-4o-mini,google/gemini-2.0-flash-001
+OPENROUTER_MODELS=openai/gpt-4o-mini,google/gemini-2.0-flash-001,deepseek/deepseek-v3.2
+OPENROUTER_VISION_MODELS=openai/gpt-4o-mini,google/gemini-2.0-flash-001
 DEFAULT_MODEL=openai/gpt-4o-mini
 ```
 
-Use IDs de modelos que estejam disponíveis no catálogo do OpenRouter. A extensão consulta a lista permitida no backend, portanto a chave nunca é enviada ao navegador. Para comparar modelos, configure pelo menos dois IDs separados por vírgula e marque **Comparar até 4 modelos em paralelo**.
+Use IDs de modelos que estejam disponíveis na sua conta e aceitem o formato de entrada desejado. Os modelos de visão precisam estar listados em `OPENROUTER_VISION_MODELS`. Para comparação, configure ao menos dois modelos compatíveis. A chave nunca é enviada ao aplicativo desktop.
+
+## Criar instalador do Windows
+
+Depois de instalar as dependências e configurar `server/.env`, execute:
+
+```bash
+npm run build:win
+```
+
+O instalador NSIS será gerado em `release/`. O processo de build inclui a pasta do servidor e suas dependências locais. Não publique instaladores que contenham uma chave pessoal. Para distribuir o aplicativo, cada pessoa deve configurar sua própria chave no arquivo de ambiente do servidor.
+
+## Como usar
+
+1. Abra o Oracle Quiz Assistant.
+2. Marque a confirmação de que o conteúdo é material de estudo ou prática.
+3. Escolha a janela ou o monitor que deseja acompanhar.
+4. Defina o intervalo de captura e clique em **Iniciar captura**.
+5. A prévia será atualizada quando houver mudanças visuais relevantes.
+6. Revise a imagem e, quando quiser, clique em **Analisar captura**.
+7. Para interromper a observação, clique em **Parar**. **Pausar** interrompe as novas capturas sem encerrar a sessão.
+
+O aplicativo não digita, não clica em respostas e não envia formulários. A análise depende sempre de uma confirmação manual.
 
 ## API
 
 - `GET /health`: estado do servidor.
-- `GET /api/analyze/models`: modelos liberados na configuração.
-- `POST /api/analyze`: analisa uma questão.
+- `GET /api/analyze/models`: modelos de texto e modelos com visão permitidos.
+- `POST /api/analyze`: análise de texto ou de uma imagem de estudo.
 
-Exemplo de corpo:
+Para análise com imagem, a API exige `practiceModeConfirmed: true`, aceita no máximo uma imagem JPEG, PNG ou WEBP e limita o tamanho do arquivo. O servidor valida os modelos de visão separadamente.
 
-```json
-{
-  "question": "Enunciado da questão...",
-  "alternatives": ["Primeira opção", "Segunda opção"],
-  "model": "openai/gpt-4o-mini"
-}
+## Testes
+
+```bash
+npm test
 ```
 
-## Próximas etapas
+## Privacidade e segurança
 
-- Comparação paralela entre dois ou mais modelos.
-- Captura de texto selecionado na página, sempre com ação explícita do usuário.
-- Suporte a imagens de enunciados.
-- Histórico com busca, filtros e exportação.
-- Testes automatizados e validação de compatibilidade no Opera GX.
+- A captura de tela é iniciada somente depois de uma ação do usuário e usa o seletor de fontes do aplicativo.
+- O indicador de captura permanece visível enquanto a sessão estiver ativa.
+- Capturas são processadas localmente até você solicitar uma análise.
+- O histórico é armazenado localmente no perfil do aplicativo.
+- A chave OpenRouter fica em `server/.env`, nunca no frontend, no repositório ou em commits.
+- `.env`, `node_modules`, `dist` e `release` são ignorados pelo Git.
+- Consulte [docs/PRIVACY.md](docs/PRIVACY.md) para detalhes.
 
-## Segurança
+## Licença
 
-- Nunca coloque a chave OpenRouter em arquivos da extensão.
-- Não envie sua chave em conversas, prints ou commits.
-- O arquivo `.env` está ignorado pelo Git.
-- Em produção, configure uma origem CORS específica e proteja a API com autenticação.
+Ainda não foi definida uma licença de distribuição. Até que isso seja feito, não presuma permissões de redistribuição do código.
