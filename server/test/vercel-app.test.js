@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 
 test("serverless app serves health and rejects persistent Chromium startup", async (t) => {
   const previousVercel = process.env.VERCEL;
+  const previousToken = process.env.ORACLE_LOCAL_API_TOKEN;
   process.env.VERCEL = "1";
 
   const { default: app } = await import("../src/index.js");
@@ -19,6 +20,8 @@ test("serverless app serves health and rejects persistent Chromium startup", asy
     await new Promise((resolve) => server.close(resolve));
     if (previousVercel === undefined) delete process.env.VERCEL;
     else process.env.VERCEL = previousVercel;
+    if (previousToken === undefined) delete process.env.ORACLE_LOCAL_API_TOKEN;
+    else process.env.ORACLE_LOCAL_API_TOKEN = previousToken;
   });
 
   const address = server.address();
@@ -30,7 +33,6 @@ test("serverless app serves health and rejects persistent Chromium startup", asy
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: "ok", version: "0.2.0" });
 
-  const previousToken = process.env.ORACLE_LOCAL_API_TOKEN;
   delete process.env.ORACLE_LOCAL_API_TOKEN;
   const unconfigured = await fetch(`${baseUrl}/api/browser/status`);
   assert.equal(unconfigured.status, 503);
@@ -56,6 +58,4 @@ test("serverless app serves health and rejects persistent Chromium startup", asy
   });
   assert.equal(browserStart.status, 501);
 
-  if (previousToken === undefined) delete process.env.ORACLE_LOCAL_API_TOKEN;
-  else process.env.ORACLE_LOCAL_API_TOKEN = previousToken;
 });
