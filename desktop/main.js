@@ -113,7 +113,28 @@ function createWindow() {
   mainWindow.on("closed", () => { mainWindow = null; });
 }
 
-ipcMain.handle("api:get-token", () => apiToken);
+ipcMain.handle("api:request", async (event, request = {}) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("Origem IPC não autorizada.");
+  const { path: apiPath, method = "GET", body } = request;
+  if (!["/api/analyze/models", "/api/analyze"].includes(apiPath)
+    || !["GET", "POST"].includes(method)
+    || (apiPath === "/api/analyze/models" && method !== "GET")
+    || (apiPath === "/api/analyze" && method !== "POST")) {
+    throw new Error("Operação de API não autorizada.");
+  }
+  const response = await fetch(new URL(apiPath, API_URL), {
+    method,
+    headers: {
+      "X-Oracle-API-Token": apiToken,
+      ...(body === undefined ? {} : { "Content-Type": "application/json" })
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(65_000)
+  });
+  const data = await response.json().catch(() => ({ error: "Resposta inválida do servidor." }));
+  return { ok: response.ok, status: response.status, data };
+});
+
 ipcMain.handle("capture:list-sources", async () => {
   const sources = await desktopCapturer.getSources({
     types: ["screen", "window"], thumbnailSize: { width: 320, height: 180 }, fetchWindowIcons: true
