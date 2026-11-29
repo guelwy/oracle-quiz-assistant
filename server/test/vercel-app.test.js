@@ -31,8 +31,16 @@ test("serverless app serves health and rejects persistent Chromium startup", asy
   assert.deepEqual(await health.json(), { status: "ok", version: "0.2.0" });
 
   const previousToken = process.env.ORACLE_LOCAL_API_TOKEN;
-  process.env.ORACLE_LOCAL_API_TOKEN = "test-local-token";
+  delete process.env.ORACLE_LOCAL_API_TOKEN;
+  const unconfigured = await fetch(`${baseUrl}/api/browser/status`);
+  assert.equal(unconfigured.status, 503);
 
+  const blockedOrigin = await fetch(`${baseUrl}/api/browser/status`, {
+    headers: { origin: "https://attacker.example" }
+  });
+  assert.equal(blockedOrigin.status, 403);
+
+  process.env.ORACLE_LOCAL_API_TOKEN = "test-local-token";
   const unauthorized = await fetch(`${baseUrl}/api/browser/status`);
   assert.equal(unauthorized.status, 401);
 
