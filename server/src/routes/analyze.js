@@ -87,17 +87,48 @@ router.post("/", async (req, res, next) => {
       ? requestedModel
       : (allowedModels.includes(configuredDefault) ? configuredDefault : allowedModels[0]);
 
-    const modelsToRun = compare ? allowedModels.slice(0, 4) : [selectedModel];
-    if (compare && modelsToRun.length < 2) {
-      return res.status(400).json({ error: "Configure pelo menos dois modelos compatíveis para comparar." });
-    }
-
     const messages = buildTutorMessages({
       question,
       alternatives,
       images,
       modelMode: compare ? "compare" : "tutor"
     });
+
+    if (!compare) {
+      // Single mode now fails over to the next configured compatible model.
+      // This prevents one unavailable/empty model from blocking the whole analysis.
+      const fallbackOrder = [
+        selectedModel,
+        ...allowedModels.filter((model) => model !== selectedModel)
+      ];
+      const failures = [];
+
+      for (const model of fallbackOrder) {
+        try {
+          const result = await askOpenRouter({ model, messages });
+          return res.json({
+            mode: "single",
+            model,
+            answer: result.answer,
+            usage: result.usage,
+            disclaimer: "Use a explicação para estudar e confira o conteúdo com seu material didático."
+          });
+        } catch (error) {
+          console.error(`[Oracle Quiz] Falha no modelo ${model}:`, error?.message || error);
+          failures.push({ model, error: error?.message || "Falha ao consultar o modelo." });
+        }
+      }
+
+      return res.status(502).json({
+        error: "Nenhum dos modelos configurados conseguiu concluir a análise.",
+        details: failures
+      });
+    }
+
+    const modelsToRun = allowedModels.slice(0, 4);
+    if (modelsToRun.length < 2) {
+      return res.status(400).json({ error: "Configure pelo menos dois modelos compatíveis para comparar." });
+    }
 
     const results = await Promise.allSettled(modelsToRun.map(async (model) => ({
       model,
@@ -106,25 +137,19 @@ router.post("/", async (req, res, next) => {
 
     const analyses = results.map((result, index) => result.status === "fulfilled"
       ? { model: result.value.model, answer: result.value.answer, usage: result.value.usage }
-      : { model: modelsToRun[index], error: "Este modelo não conseguiu concluir a análise." });
+      : {
+          model: modelsToRun[index],
+          error: result.reason?.message || "Este modelo não conseguiu concluir a análise."
+        });
 
     if (analyses.every((item) => item.error)) {
       return res.status(502).json({
-        error: "Nenhum modelo concluiu a análise. Confira os limites e créditos da sua conta OpenRouter."
+        error: "Nenhum modelo concluiu a análise.",
+        details: analyses.map(({ model, error }) => ({ model, error }))
       });
     }
 
-    if (compare) return res.json({ mode: "compare", analyses });
-
-    const result = analyses[0];
-    if (result.error) return res.status(502).json({ error: result.error });
-    return res.json({
-      mode: "single",
-      model: result.model,
-      answer: result.answer,
-      usage: result.usage,
-      disclaimer: "Use a explicação para estudar e confira o conteúdo com seu material didático."
-    });
+    return res.json({ mode: "compare", analyses });
   } catch (error) {
     next(error);
   }
