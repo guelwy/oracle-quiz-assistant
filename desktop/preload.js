@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("oracleDesktop", {
   listCaptureSources: () => ipcRenderer.invoke("capture:list-sources"),
   selectCaptureSource: (sourceId) => ipcRenderer.invoke("capture:select-source", sourceId),
+  getApiToken: () => ipcRenderer.invoke("api:get-token"),
   minimize: () => ipcRenderer.invoke("window:minimize"),
   close: () => ipcRenderer.invoke("window:close"),
   onServerStatus: (callback) => {
