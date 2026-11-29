@@ -37,18 +37,18 @@ test("navigation only accepts explicitly allowed origins", () => {
 
 test("manager starts a visible browser, navigates and stops", async () => {
   const events = new EventEmitter();
-  let closed = false;
   let currentUrl = "about:blank";
   const page = {
-    isClosed: () => closed,
+    isClosed: () => false,
     title: async () => "Test page",
     url: () => currentUrl,
     goto: async (url) => { currentUrl = url; }
   };
   const context = { newPage: async () => page };
   const browser = {
+    newContext: async () => context,
     on: events.on.bind(events),
-    close: async () => { closed = true; events.emit("disconnected"); }
+    close: async () => { events.emit("disconnected"); }
   };
   let launchOptions;
   const manager = new BrowserManager({
@@ -60,7 +60,6 @@ test("manager starts a visible browser, navigates and stops", async () => {
       }
     }
   });
-  manager.context = null;
 
   const started = await manager.start();
   assert.equal(started.running, true);

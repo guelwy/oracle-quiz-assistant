@@ -72,7 +72,9 @@ export class BrowserManager {
       this.browser.on("disconnected", () => this.reset());
       return this.getStatus();
     } catch (error) {
+      const browser = this.browser;
       await this.reset();
+      if (browser) await browser.close().catch(() => {});
       throw error;
     } finally {
       this.starting = false;
