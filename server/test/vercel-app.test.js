@@ -30,10 +30,24 @@ test("serverless app serves health and rejects persistent Chromium startup", asy
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: "ok", version: "0.2.0" });
 
-  const browserStatus = await fetch(`${baseUrl}/api/browser/status`);
+  const previousToken = process.env.ORACLE_LOCAL_API_TOKEN;
+  process.env.ORACLE_LOCAL_API_TOKEN = "test-local-token";
+
+  const unauthorized = await fetch(`${baseUrl}/api/browser/status`);
+  assert.equal(unauthorized.status, 401);
+
+  const browserStatus = await fetch(`${baseUrl}/api/browser/status`, {
+    headers: { "x-oracle-api-token": "test-local-token" }
+  });
   assert.equal(browserStatus.status, 200);
   assert.equal((await browserStatus.json()).running, false);
 
-  const browserStart = await fetch(`${baseUrl}/api/browser/start`, { method: "POST" });
+  const browserStart = await fetch(`${baseUrl}/api/browser/start`, {
+    method: "POST",
+    headers: { "x-oracle-api-token": "test-local-token" }
+  });
   assert.equal(browserStart.status, 501);
+
+  if (previousToken === undefined) delete process.env.ORACLE_LOCAL_API_TOKEN;
+  else process.env.ORACLE_LOCAL_API_TOKEN = previousToken;
 });
