@@ -48,11 +48,11 @@ function isNonPublicIpv4(address) {
 
 function isNonPublicIpv6(address) {
   const value = address.toLowerCase().split("%")[0];
-  if (value.startsWith("::ffff:")) return true;
-  return value === "::" || value === "::1"
-    || value.startsWith("fc") || value.startsWith("fd")
-    || /^fe[89ab]/.test(value) || value.startsWith("ff")
-    || value.startsWith("2001:db8");
+  const firstHextet = Number.parseInt(value.split(":")[0] || "0", 16);
+  if (firstHextet < 0x2000 || firstHextet > 0x3fff) return true;
+  return value.startsWith("::ffff:") || value.startsWith("2001:0:")
+    || value.startsWith("2001:10:") || value.startsWith("2001:db8")
+    || value.startsWith("2002:");
 }
 
 export async function validateRequestTarget(value, allowedOrigins, resolver = lookup) {
