@@ -137,10 +137,9 @@ A API de produção está disponível em:
 Endpoints úteis:
 
 - [Status](https://oracle-quiz-assistant.vercel.app/health)
-- [Modelos disponíveis](https://oracle-quiz-assistant.vercel.app/api/analyze/models)
 - [Status do navegador](https://oracle-quiz-assistant.vercel.app/api/browser/status)
 
-Para habilitar análises pela API hospedada, configure as variáveis de ambiente necessárias no projeto Vercel, especialmente `OPENROUTER_API_KEY`, `OPENROUTER_MODELS`, `OPENROUTER_VISION_MODELS` e `DEFAULT_MODEL`. Não é necessário configurar essas variáveis na Vercel para executar a aplicação desktop com o servidor local.
+Para habilitar análises pela API hospedada, configure as variáveis de ambiente no projeto Vercel: `OPENROUTER_API_KEY`, `OPENROUTER_MODELS`, `OPENROUTER_VISION_MODELS`, `DEFAULT_MODEL` e `ORACLE_LOCAL_API_TOKEN`. Configure `ORACLE_LOCAL_API_TOKEN` como variável **Sensitive**, com um segredo aleatório forte e exclusivo deste projeto. Todas as rotas `/api/*`, inclusive `/api/analyze/models`, exigem o cabeçalho `X-Oracle-API-Token`. Sem o token, a API responde HTTP 503 e não aceita chamadas anônimas. A rota `/health` permanece pública. Não é necessário configurar essas variáveis na Vercel para executar a aplicação desktop com o servidor local.
 
 A hospedagem da API não publica nem substitui o aplicativo Electron para Windows.
 
@@ -176,8 +175,10 @@ npm test
 - A análise automática vem desativada.
 - O histórico é armazenado localmente no perfil do aplicativo.
 - A chave OpenRouter fica no backend, fora do frontend. No desenvolvimento, use `server/.env`; no aplicativo instalado, use `%APPDATA%/oracle-quiz-assistant/config/.env`.
-- A navegação do Chromium exige uma lista explícita de origens autorizadas e a valida em cada navegação/redirecionamento.
-- A API usa Helmet, CORS com validação de origens, limite de requisições e token aleatório por execução para autenticar chamadas locais do desktop. A origem `null` do Electron é aceita apenas junto dessa autenticação.
+- O token local é gerado no processo principal do Electron e nunca é entregue ao renderer. O renderer solicita apenas operações de API explicitamente permitidas por IPC.
+- A navegação do Chromium exige origens exatas autorizadas, valida cada navegação/redirecionamento e filtra destinos privados/reservados para reduzir riscos de SSRF e DNS rebinding.
+- Todas as rotas `/api/*` exigem token. Na Vercel, a ausência de `ORACLE_LOCAL_API_TOKEN` bloqueia as rotas com HTTP 503. CORS valida origens exatas e responde HTTP 403 para origens não autorizadas.
+- A API usa Helmet, limite de requisições e comparação de token em tempo constante. A origem `null` do Electron é aceita somente junto da autenticação.
 - Arquivos de ambiente e diretórios de dependências/build não devem ser versionados.
 
 Leia [docs/PRIVACY.md](docs/PRIVACY.md) para mais detalhes.
