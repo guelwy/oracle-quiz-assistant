@@ -17,7 +17,6 @@ function isAllowedOrigin(origin) {
   let parsed;
   try { parsed = new URL(origin); } catch { return false; }
   if (parsed.origin !== origin) return false;
-  if (parsed.protocol === "chrome-extension:" || parsed.protocol === "moz-extension:") return true;
   if (parsed.protocol === "http:" && ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname)) return true;
   return Boolean(process.env.VERCEL_URL && origin === `https://${process.env.VERCEL_URL}`);
 }
