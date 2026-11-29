@@ -4,7 +4,7 @@
 **Plataforma principal:** Windows 10/11  
 **Objetivo:** companheiro flutuante de estudos que observa, sob comando explícito, uma janela ou tela escolhida pelo usuário e transforma materiais de prática em explicações didáticas usando modelos multimodais do OpenRouter.
 
-> **Uso responsável:** o Oracle foi projetado para estudar materiais próprios, exercícios de prática e conteúdos de revisão. Não o utilize durante provas, avaliações em andamento, ambientes monitorados ou atividades nas quais assistência externa não seja permitida. A captura fica visível, pode ser pausada imediatamente e nenhuma imagem é enviada automaticamente: cada análise exige uma ação explícita.
+> **Uso responsável:** o Oracle foi projetado para estudar materiais próprios, exercícios de prática e conteúdos de revisão. Não o utilize durante provas, avaliações em andamento, ambientes monitorados ou atividades nas quais assistência externa não seja permitida. A captura fica visível, pode ser pausada imediatamente e nenhuma imagem é enviada por padrão: o modo automático exige ativação explícita pelo usuário.
 
 ## Funcionalidades
 
