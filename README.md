@@ -37,9 +37,9 @@ A Vercel hospeda somente a API HTTP. A interface Electron e a sessão persistent
 ## Requisitos
 
 - Windows 10 ou Windows 11 para executar o aplicativo desktop.
-- Node.js 20 ou superior.
+- Node.js 20 ou superior para desenvolvimento. O instalador inclui o runtime do Electron.
 - Uma chave OpenRouter com acesso e créditos para os modelos escolhidos.
-- Chromium instalado pelo Playwright para usar o navegador gerenciado localmente.
+- Chromium instalado pelo Playwright durante o desenvolvimento. O instalador inclui o Chromium usado pelo Browser Manager.
 
 ## Instalação e execução local
 
@@ -72,7 +72,7 @@ Edite `server/.env` e informe sua chave:
 OPENROUTER_API_KEY=sua_chave_aqui
 ```
 
-Depois, inicie o servidor e o aplicativo desktop:
+Depois, inicie o aplicativo desktop. Ele inicia o backend local automaticamente:
 
 ```bash
 npm run dev
@@ -137,10 +137,8 @@ A API de produção está disponível em:
 Endpoints úteis:
 
 - [Status](https://oracle-quiz-assistant.vercel.app/health)
-- [Modelos disponíveis](https://oracle-quiz-assistant.vercel.app/api/analyze/models)
-- [Status do navegador](https://oracle-quiz-assistant.vercel.app/api/browser/status)
 
-Para habilitar análises pela API hospedada, configure as variáveis de ambiente necessárias no projeto Vercel, especialmente `OPENROUTER_API_KEY`, `OPENROUTER_MODELS`, `OPENROUTER_VISION_MODELS` e `DEFAULT_MODEL`. Não é necessário configurar essas variáveis na Vercel para executar a aplicação desktop com o servidor local.
+Para habilitar análises pela API hospedada, configure as variáveis de ambiente no projeto Vercel: `OPENROUTER_API_KEY`, `OPENROUTER_MODELS`, `OPENROUTER_VISION_MODELS`, `DEFAULT_MODEL` e `ORACLE_LOCAL_API_TOKEN`. Configure `ORACLE_LOCAL_API_TOKEN` como variável **Sensitive**, com um segredo aleatório forte e exclusivo deste projeto. Todas as rotas `/api/*`, inclusive `/api/analyze/models`, exigem o cabeçalho `X-Oracle-API-Token`. Sem o token, a API responde HTTP 503 e não aceita chamadas anônimas. A rota `/health` permanece pública. Não é necessário configurar essas variáveis na Vercel para executar a aplicação desktop com o servidor local.
 
 A hospedagem da API não publica nem substitui o aplicativo Electron para Windows.
 
@@ -152,7 +150,13 @@ Em um ambiente Windows com as dependências instaladas:
 npm run build:win
 ```
 
-O instalador NSIS é gerado em `release/`. O empacotamento deve ser validado em Windows antes de distribuir o instalador. Cada usuário deve configurar sua própria chave OpenRouter no ambiente local do servidor.
+O instalador NSIS é gerado em `release/`. O empacotamento deve ser validado em Windows antes de distribuir o instalador. Cada usuário deve configurar sua própria chave OpenRouter em `%APPDATA%/oracle-quiz-assistant/config/.env` após a primeira execução. O instalador exclui arquivos `.env` locais.
+
+## Aplicativo instalado
+
+O instalador NSIS inclui o runtime Node integrado ao Electron e o Chromium do Playwright. Não é necessário instalar Node.js ou baixar o Chromium separadamente. Na primeira execução, o aplicativo cria `%APPDATA%/oracle-quiz-assistant/config/.env` a partir do exemplo. Informe `OPENROUTER_API_KEY` nesse arquivo e reinicie o Oracle.
+
+O comando `npm run dev` inicia o Electron, que inicia o backend local com o runtime integrado. Para executar somente a API em desenvolvimento, defina `ORACLE_LOCAL_API_TOKEN` no ambiente e use `npm run server:dev`; todas as rotas `/api/*` exigem esse token.
 
 ## Testes
 
@@ -169,9 +173,11 @@ npm test
 - As imagens são processadas localmente até uma análise ser solicitada.
 - A análise automática vem desativada.
 - O histórico é armazenado localmente no perfil do aplicativo.
-- A chave OpenRouter fica no backend, em `server/.env`.
-- A navegação do Chromium exige uma lista explícita de origens autorizadas.
-- A API usa Helmet, CORS e limite de requisições.
+- A chave OpenRouter fica no backend, fora do frontend. No desenvolvimento, use `server/.env`; no aplicativo instalado, use `%APPDATA%/oracle-quiz-assistant/config/.env`.
+- O token local é gerado no processo principal do Electron e nunca é entregue ao renderer. O renderer solicita apenas operações de API explicitamente permitidas por IPC.
+- A navegação do Chromium exige origens exatas autorizadas, valida cada navegação/redirecionamento e filtra destinos privados/reservados para reduzir riscos de SSRF e DNS rebinding.
+- Todas as rotas `/api/*` exigem token. Na Vercel, a ausência de `ORACLE_LOCAL_API_TOKEN` bloqueia as rotas com HTTP 503. CORS valida origens exatas e responde HTTP 403 para origens não autorizadas.
+- A API usa Helmet, limite de requisições e comparação de token em tempo constante. A origem `null` do Electron é aceita somente junto da autenticação.
 - Arquivos de ambiente e diretórios de dependências/build não devem ser versionados.
 
 Leia [docs/PRIVACY.md](docs/PRIVACY.md) para mais detalhes.

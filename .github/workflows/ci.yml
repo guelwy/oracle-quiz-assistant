@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "fix/**"]
   pull_request:
     branches: [main]
 
@@ -24,6 +24,39 @@ jobs:
           node --check server/src/routes/analyze.js
           node --check server/src/services/openrouter.js
           node --check server/src/prompts/tutor.js
+          node --check server/src/services/browser/browser-manager.js
           node --check desktop/main.js
           node --check desktop/preload.js
           node --check desktop/renderer.js
+          node --input-type=commonjs -e "const fs=require('node:fs'); const files=['desktop/renderer.js','desktop/preload.js']; for (const file of files) { const source=fs.readFileSync(file,'utf8'); if (/getApiToken|X-Oracle-API-Token|ORACLE_LOCAL_API_TOKEN/.test(source)) throw new Error(file + ' exposes the local API token'); }"
+
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install desktop dependencies
+        run: npm install
+      - name: Install server dependencies
+        run: npm install --prefix server
+      - name: Install bundled Chromium
+        run: npx --prefix server playwright install chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: server/.playwright-browsers
+      - name: Add installer secret-exclusion sentinel
+        shell: pwsh
+        run: Set-Content server/.env "OPENROUTER_API_KEY=CI_SECRET_MUST_NOT_BE_PACKAGED"
+      - name: Build Windows NSIS installer
+        run: npm run build:win
+      - name: Verify installer exists
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem release -Filter *.exe | Select-Object -First 1
+          if (-not $installer) { throw "Windows installer was not generated." }
+          Write-Host "Generated installer: $($installer.FullName)"
+          $packagedServer = "release/win-unpacked/resources/server"
+          if (Test-Path "$packagedServer/.env") { throw "A local .env file was included in the application package." }
+          if (-not (Test-Path "$packagedServer/.env.example")) { throw "The example environment file is missing from the package." }
+          if (-not (Test-Path "$packagedServer/.playwright-browsers")) { throw "The bundled Playwright browser directory is missing." }
