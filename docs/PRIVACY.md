@@ -19,7 +19,13 @@ Quando o usuário solicita uma análise, o aplicativo envia ao backend local:
 - uma imagem JPEG da captura mais recente;
 - o modelo selecionado e o modo individual ou comparação.
 
-O backend encaminha esses dados ao provedor OpenRouter com a chave configurada localmente em server/.env. Consulte as políticas do provedor antes de enviar conteúdo pessoal, privado ou de terceiros.
+O backend encaminha esses dados ao provedor OpenRouter com a chave configurada localmente em `server/.env` ou no arquivo de configuração do aplicativo instalado. Consulte as políticas do provedor antes de enviar conteúdo pessoal, privado ou de terceiros.
+
+## Autenticação e comunicação local
+
+O backend local aceita chamadas `/api/*` somente com um token aleatório gerado pelo processo principal do Electron. O token permanece no processo principal, não é exposto ao renderer e é encaminhado somente por operações IPC com rotas e métodos permitidos. Chamadas vindas de páginas ou origens não autorizadas não recebem o token. A API hospedada na Vercel exige um segredo `ORACLE_LOCAL_API_TOKEN` configurado como variável sensível; sem ele, as rotas `/api/*` ficam indisponíveis.
+
+O Browser Manager valida origens explicitamente autorizadas, redirecionamentos e destinos de rede. Endereços privados/reservados e domínios que resolvam para essas faixas são bloqueados, exceto IPs literais incluídos explicitamente na allowlist para testes locais autorizados.
 
 ## Dados armazenados
 
