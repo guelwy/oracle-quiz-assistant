@@ -48,11 +48,7 @@ function isNonPublicIpv4(address) {
 
 function isNonPublicIpv6(address) {
   const value = address.toLowerCase().split("%")[0];
-  if (value.startsWith("::ffff:")) {
-    const mapped = value.slice(7);
-    if (isIP(mapped) === 4) return isNonPublicIpv4(mapped);
-    return true;
-  }
+  if (value.startsWith("::ffff:")) return true;
   return value === "::" || value === "::1"
     || value.startsWith("fc") || value.startsWith("fd")
     || /^fe[89ab]/.test(value) || value.startsWith("ff")
@@ -66,20 +62,21 @@ export async function validateRequestTarget(value, allowedOrigins, resolver = lo
     throw createHttpError("O navegador só pode acessar destinos HTTP/HTTPS.", 403);
   }
 
+  const hostname = url.hostname.replace(/^\\[|\\]$/g, "");
   // A private literal address is allowed only when its exact origin was explicitly allowlisted.
-  if (allowedOrigins.has(url.origin) && isIP(url.hostname)) return true;
-  if (url.hostname === "localhost" && allowedOrigins.has(url.origin)) return true;
+  if (allowedOrigins.has(url.origin) && isIP(hostname)) return true;
+  if (hostname === "localhost" && allowedOrigins.has(url.origin)) return true;
 
-  if (isIP(url.hostname)) {
-    const blocked = isIP(url.hostname) === 4
-      ? isNonPublicIpv4(url.hostname)
-      : isNonPublicIpv6(url.hostname);
+  if (isIP(hostname)) {
+    const blocked = isIP(hostname) === 4
+      ? isNonPublicIpv4(hostname)
+      : isNonPublicIpv6(hostname);
     if (blocked) throw createHttpError("Acesso a endereços de rede privados ou reservados foi bloqueado.", 403);
     return true;
   }
 
   let addresses;
-  try { addresses = await resolver(url.hostname, { all: true, verbatim: true }); }
+  try { addresses = await resolver(hostname, { all: true, verbatim: true }); }
   catch { throw createHttpError("Não foi possível validar o endereço de rede do destino.", 403); }
   if (!addresses.length || addresses.some(({ address }) => (
     isIP(address) === 4 ? isNonPublicIpv4(address) : isNonPublicIpv6(address)
