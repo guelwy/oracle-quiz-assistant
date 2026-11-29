@@ -13,7 +13,7 @@ Aplicativo desktop em Electron para apoio aos estudos, com captura de tela contr
 ```powershell
 npm install
 npm install --prefix server
-npx playwright install chromium
+npx --prefix server playwright install chromium
 Copy-Item server/.env.example server/.env
 npm run dev
 ```
@@ -24,7 +24,7 @@ Configure `OPENROUTER_API_KEY` em `server/.env`. Não compartilhe esse arquivo n
 
 A configuração do usuário fica em `%APPDATA%/oracle-quiz-assistant/config/.env`. Na primeira inicialização, o aplicativo copia o modelo `server/.env.example` para esse local. Preencha sua chave OpenRouter nesse arquivo e reinicie o aplicativo.
 
-O backend usa o runtime Node integrado ao Electron, sem exigir uma instalação separada do Node.js. O Chromium do Playwright ainda precisa estar instalado no cache do usuário com `npx playwright install chromium`; a distribuição automática do navegador será adicionada em uma etapa futura.
+O instalador inclui o runtime Node do Electron e o Chromium do Playwright. Não é necessário instalar Node.js nem executar comandos adicionais após instalar o aplicativo.
 
 ## Segurança
 
