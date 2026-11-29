@@ -9,6 +9,9 @@ import browserRouter from "./routes/browser.js";
 const app = express();
 const port = Number(process.env.PORT || 8787);
 
+// Vercel terminates TLS and forwards the original client address.
+app.set("trust proxy", process.env.VERCEL ? 1 : false);
+
 app.use(helmet());
 app.use(cors({
   origin(origin, callback) {
