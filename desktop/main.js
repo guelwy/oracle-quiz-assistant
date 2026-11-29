@@ -35,7 +35,10 @@ function prepareUserConfig() {
 
 async function serverIsReady() {
   try {
-    const response = await fetch(API_URL + "/health", { signal: AbortSignal.timeout(1200) });
+    const response = await fetch(API_URL + "/api/browser/status", {
+      headers: { "X-Oracle-API-Token": apiToken },
+      signal: AbortSignal.timeout(1200)
+    });
     return response.ok;
   } catch { return false; }
 }
