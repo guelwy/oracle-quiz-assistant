@@ -1,4 +1,3 @@
-const API_BASE = "http://127.0.0.1:8787";
 const $ = (selector) => document.querySelector(selector);
 const video = $("#capture-video");
 const canvas = $("#capture-canvas");
@@ -7,12 +6,8 @@ const context = canvas.getContext("2d", { willReadFrequently: true });
 const state = {
   stream: null, timer: null, paused: false, busy: false,
   lastImage: null, lastSample: null, lastAnalyzedImage: null,
-  pendingAutoAnalysis: false, lastAnswer: "", modelsAvailable: false, apiToken: null
+  pendingAutoAnalysis: false, lastAnswer: "", modelsAvailable: false
 };
-const apiTokenReady = window.oracleDesktop.getApiToken().then((token) => { state.apiToken = token; });
-function apiHeaders(extra = {}) {
-  return { ...extra, "X-Oracle-API-Token": state.apiToken || "" };
-}
 
 function setServerStatus(status) {
   const element = $("#server-status");
@@ -26,10 +21,9 @@ async function loadModels() {
   let lastError;
   for (let attempt = 0; attempt < 12; attempt += 1) {
     try {
-      await apiTokenReady;
-      const response = await fetch(`${API_BASE}/api/analyze/models`, { headers: apiHeaders() });
-      if (!response.ok) throw new Error("API indisponível");
-      const data = await response.json();
+      const result = await window.oracleDesktop.apiRequest({ path: "/api/analyze/models", method: "GET" });
+      if (!result.ok) throw new Error(result.data?.error || "API indisponível");
+      const data = result.data;
       const models = data.visionModels || [];
       state.modelsAvailable = models.length > 0;
       select.replaceChildren();
@@ -205,17 +199,17 @@ async function analyzeCapture() {
   const question = "Responda à questão exibida. Mostre somente a resposta e uma breve explicação, em poucas frases.";
   const base64 = imageToAnalyze.split(",")[1];
   try {
-    await apiTokenReady;
-    const response = await fetch(`${API_BASE}/api/analyze`, {
-      method: "POST", headers: apiHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({
+    const result = await window.oracleDesktop.apiRequest({
+      path: "/api/analyze",
+      method: "POST",
+      body: {
         question, alternatives: [], model: $("#model").value,
         mode: $("#compare-models").checked ? "compare" : "single",
         practiceModeConfirmed: true, images: [{ mimeType: "image/jpeg", data: base64 }]
-      })
+      }
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Falha na análise.");
+    const data = result.data;
+    if (!result.ok) throw new Error(data.error || "Falha na análise.");
     const answer = data.mode === "compare"
       ? data.analyses.map((item) => `MODELO: ${item.model}\n\n${item.error || item.answer}`).join("\n\n────────────────────────\n\n")
       : data.answer;
