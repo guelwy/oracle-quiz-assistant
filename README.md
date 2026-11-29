@@ -175,9 +175,9 @@ npm test
 - As imagens são processadas localmente até uma análise ser solicitada.
 - A análise automática vem desativada.
 - O histórico é armazenado localmente no perfil do aplicativo.
-- A chave OpenRouter fica no backend. No desenvolvimento, use `server/.env`; no aplicativo instalado, use `%APPDATA%/oracle-quiz-assistant/config/.env`.
+- A chave OpenRouter fica no backend, fora do frontend. No desenvolvimento, use `server/.env`; no aplicativo instalado, use `%APPDATA%/oracle-quiz-assistant/config/.env`.
 - A navegação do Chromium exige uma lista explícita de origens autorizadas e a valida em cada navegação/redirecionamento.
-- A API usa Helmet, CORS com comparação exata de origens, limite de requisições e token aleatório por execução para autenticar chamadas locais do desktop.
+- A API usa Helmet, CORS com validação de origens, limite de requisições e token aleatório por execução para autenticar chamadas locais do desktop. A origem `null` do Electron é aceita apenas junto dessa autenticação.
 - Arquivos de ambiente e diretórios de dependências/build não devem ser versionados.
 
 Leia [docs/PRIVACY.md](docs/PRIVACY.md) para mais detalhes.
