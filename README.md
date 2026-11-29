@@ -137,7 +137,6 @@ A API de produção está disponível em:
 Endpoints úteis:
 
 - [Status](https://oracle-quiz-assistant.vercel.app/health)
-- [Status do navegador](https://oracle-quiz-assistant.vercel.app/api/browser/status)
 
 Para habilitar análises pela API hospedada, configure as variáveis de ambiente no projeto Vercel: `OPENROUTER_API_KEY`, `OPENROUTER_MODELS`, `OPENROUTER_VISION_MODELS`, `DEFAULT_MODEL` e `ORACLE_LOCAL_API_TOKEN`. Configure `ORACLE_LOCAL_API_TOKEN` como variável **Sensitive**, com um segredo aleatório forte e exclusivo deste projeto. Todas as rotas `/api/*`, inclusive `/api/analyze/models`, exigem o cabeçalho `X-Oracle-API-Token`. Sem o token, a API responde HTTP 503 e não aceita chamadas anônimas. A rota `/health` permanece pública. Não é necessário configurar essas variáveis na Vercel para executar a aplicação desktop com o servidor local.
 
@@ -157,7 +156,7 @@ O instalador NSIS é gerado em `release/`. O empacotamento deve ser validado em 
 
 O instalador NSIS inclui o runtime Node integrado ao Electron e o Chromium do Playwright. Não é necessário instalar Node.js ou baixar o Chromium separadamente. Na primeira execução, o aplicativo cria `%APPDATA%/oracle-quiz-assistant/config/.env` a partir do exemplo. Informe `OPENROUTER_API_KEY` nesse arquivo e reinicie o Oracle.
 
-O comando `npm run dev` inicia o Electron, que inicia o backend local com o runtime integrado. Para executar somente a API em desenvolvimento, use `npm run server:dev`.
+O comando `npm run dev` inicia o Electron, que inicia o backend local com o runtime integrado. Para executar somente a API em desenvolvimento, defina `ORACLE_LOCAL_API_TOKEN` no ambiente e use `npm run server:dev`; todas as rotas `/api/*` exigem esse token.
 
 ## Testes
 
