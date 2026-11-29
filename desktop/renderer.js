@@ -49,6 +49,7 @@ async function loadModels() {
         $("#analyze").disabled = true;
       }
       updateAnalyzeButton();
+      requestAutoAnalysis();
 
       // Update the connection indicator even if Electron's initial IPC status
       // event arrived before the renderer registered its listener.
@@ -295,6 +296,7 @@ async function renderHistory() {
 
 function requestAutoAnalysis() {
   if (!$("#auto-analyze").checked || !$("#practice-confirm").checked || !state.lastImage) return;
+  if (!state.modelsAvailable || !$("#model").value) return;
   if (state.lastImage === state.lastAnalyzedImage) return;
   if (state.busy) {
     state.pendingAutoAnalysis = true;
