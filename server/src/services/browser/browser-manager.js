@@ -62,7 +62,7 @@ export async function validateRequestTarget(value, allowedOrigins, resolver = lo
     throw createHttpError("O navegador só pode acessar destinos HTTP/HTTPS.", 403);
   }
 
-  const hostname = url.hostname.replace(/^\\[|\\]$/g, "");
+  const hostname = url.hostname.replace(/^\[|\]$/g, "");
   // A private literal address is allowed only when its exact origin was explicitly allowlisted.
   if (allowedOrigins.has(url.origin) && isIP(hostname)) return true;
   if (hostname === "localhost" && allowedOrigins.has(url.origin)) return true;
