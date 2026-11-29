@@ -4,105 +4,81 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src http://127.0.0.1:8787">
-  <title>Oracle Quiz Assistant</title>
+  <title>Oracle</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="window-shell">
-    <header class="titlebar">
+  <div class="app-shell">
+    <header class="topbar">
       <div class="brand">
-        <div class="brand-mark">OQ</div>
-        <div><strong>ORACLE <span>QUIZ</span></strong><small>FLOATING STUDY COMPANION · 0.2.0</small></div>
+        <div class="brand-symbol">O</div>
+        <div class="brand-name">ORACLE<span>.</span><small>STUDY ASSISTANT</small></div>
       </div>
-      <div class="window-actions">
+      <div class="topbar-right">
+        <span id="server-status" class="server-status">CONECTANDO</span>
         <button id="minimize" class="window-button" aria-label="Minimizar">−</button>
         <button id="close" class="window-button close" aria-label="Fechar">×</button>
       </div>
     </header>
 
     <main>
-      <section class="intro">
-        <div class="intro-line"><span class="eyebrow">NEURAL STUDY SPACE</span><span id="server-status" class="server-status">Conectando API...</span></div>
-        <h1>Estude o que<br>está na sua tela.</h1>
-        <p>Escolha uma janela, acompanhe mudanças e decida quando analisar, manualmente ou no modo automático.</p>
-      </section>
-
-      <section class="panel safety-panel">
-        <label class="confirm-row">
-          <input id="practice-confirm" type="checkbox">
-          <span>Confirmo que vou usar apenas materiais de estudo e exercícios de prática, não provas ou avaliações em andamento.</span>
-        </label>
-        <p class="hint">A captura fica no computador. O envio só ocorre ao clicar em analisar ou ativar a análise automática para materiais de prática.</p>
-      </section>
-
-      <section class="panel capture-panel">
-        <div class="section-heading">
-          <div><span class="eyebrow">01 / CAPTURA LOCAL</span><h2>Fonte de captura</h2></div>
-          <span id="capture-indicator" class="capture-indicator"><i></i> INATIVO</span>
-        </div>
-
-        <div class="source-row">
+      <section class="capture-card">
+        <div class="card-label"><span class="live-dot"></span> CAPTURA</div>
+        <label class="field-label" for="capture-source">Janela ou tela</label>
+        <div class="source-control">
           <select id="capture-source" aria-label="Janela ou monitor">
-            <option value="">Carregando janelas e monitores...</option>
+            <option value="">Carregando fontes...</option>
           </select>
-          <button id="refresh-sources" class="icon-button" title="Atualizar fontes">↻</button>
+          <button id="refresh-sources" class="refresh-button" title="Atualizar fontes" aria-label="Atualizar fontes">↻</button>
         </div>
-
-        <div class="settings-row">
-          <label for="capture-interval">Intervalo</label>
-          <select id="capture-interval">
-            <option value="3">3 segundos</option>
-            <option value="5" selected>5 segundos</option>
-            <option value="10">10 segundos</option>
-            <option value="15">15 segundos</option>
-            <option value="30">30 segundos</option>
-          </select>
-        </div>
-
-        <div class="capture-actions">
-          <button id="start-capture" class="primary-button">INICIAR CAPTURA <span>↗</span></button>
-          <button id="pause-capture" class="secondary-button" disabled>PAUSAR</button>
-          <button id="stop-capture" class="secondary-button danger" disabled>PARAR</button>
-        </div>
-
-        <div class="preview-wrap">
-          <div class="preview-top"><span>PRÉVIA LOCAL</span><span id="frame-status">Aguardando captura</span></div>
-          <img id="capture-preview" alt="Prévia da última captura" hidden>
-          <div id="preview-placeholder" class="preview-placeholder">A imagem aparecerá aqui.<br><small>O envio automático é opcional.</small></div>
+        <div class="capture-controls">
+          <button id="start-capture" class="start-button"><span class="button-dot"></span> INICIAR</button>
+          <button id="pause-capture" class="small-button" disabled>PAUSAR</button>
+          <button id="stop-capture" class="small-button stop-button" disabled>PARAR</button>
+          <span id="capture-indicator" class="capture-indicator">INATIVO</span>
         </div>
       </section>
 
-      <section class="panel analysis-panel">
-        <div class="section-heading">
-          <div><span class="eyebrow">02 / EXPLICAÇÃO</span><h2>Analisar material</h2></div>
-        </div>
-        <label for="question">O que você quer entender? <span class="optional">· opcional</span></label>
-        <textarea id="question" rows="3" maxlength="4000" placeholder="Ex.: Explique o conceito e mostre como chegar à solução."></textarea>
-
-        <div class="settings-row">
-          <label for="model">Modelo de visão</label>
-          <select id="model"><option value="">Carregando modelos...</option></select>
-        </div>
-        <label class="compare-row"><input id="compare-models" type="checkbox"><span>Comparar até 4 modelos compatíveis</span></label>
-        <label class="compare-row"><input id="auto-analyze" type="checkbox"><span>Analisar automaticamente quando detectar uma mudança relevante</span></label>
-
-        <button id="analyze" class="primary-button analyze-button" disabled>ANALISAR CAPTURA <span>✦</span></button>
-        <p id="analyze-status" class="hint" role="status" aria-live="polite">Carregando os modelos de visão...</p>
-        <p class="hint">A análise automática vem desativada. Ative-a somente para materiais de estudo e prática; cada imagem alterada será enviada ao modelo selecionado.</p>
+      <section class="options-row">
+        <label class="practice-toggle">
+          <input id="practice-confirm" type="checkbox">
+          <span class="toggle-track"></span>
+          <span>Material de estudo/prática</span>
+        </label>
+        <label class="auto-toggle">
+          <input id="auto-analyze" type="checkbox">
+          <span class="toggle-track"></span>
+          <span>Autoanálise</span>
+        </label>
       </section>
 
-      <section id="result-panel" class="panel result-panel" hidden>
-        <div class="section-heading"><div><span class="eyebrow">03 / RESULTADO</span><h2>Explicação</h2></div><button id="copy-result" class="text-button">Copiar</button></div>
-        <pre id="result"></pre>
+      <section class="model-row">
+        <label for="model">MODELO</label>
+        <select id="model"><option value="">Carregando...</option></select>
       </section>
 
-      <section class="panel history-panel">
-        <div class="section-heading"><div><span class="eyebrow">LOCAL</span><h2>Histórico recente</h2></div><button id="clear-history" class="text-button">Limpar</button></div>
-        <div id="history" class="history-list"><p class="empty-state">Suas análises ficarão salvas neste dispositivo.</p></div>
+      <section id="result-panel" class="answer-card">
+        <div class="answer-heading"><span class="answer-icon">✳</span><span>RESPOSTA</span><span class="answer-line"></span></div>
+        <pre id="result">A resposta aparecerá aqui.</pre>
+        <button id="copy-result" class="copy-button" type="button">COPIAR RESPOSTA</button>
       </section>
+
+      <button id="analyze" class="analyze-button" disabled>ANALISAR CAPTURA <span>↗</span></button>
+      <p id="analyze-status" class="status-message" role="status" aria-live="polite">Aguardando captura.</p>
+
+      <div class="legacy-hidden" aria-hidden="true">
+        <textarea id="question" rows="3"></textarea>
+        <input id="compare-models" type="checkbox">
+        <select id="capture-interval"><option value="5" selected>5 segundos</option></select>
+        <img id="capture-preview" alt="">
+        <div id="preview-placeholder"></div>
+        <span id="frame-status"></span>
+        <section class="history-panel">
+          <button id="clear-history" type="button">Limpar</button>
+          <div id="history"></div>
+        </section>
+      </div>
     </main>
-
-    <footer><span>ORACLE QUIZ ASSISTANT</span><span>CAPTURA TRANSPARENTE · ENVIO SOB CONTROLE</span></footer>
   </div>
   <video id="capture-video" autoplay muted playsinline></video>
   <canvas id="capture-canvas"></canvas>

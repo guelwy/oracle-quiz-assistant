@@ -322,8 +322,7 @@ async function analyzeCapture() {
   $("#analyze").textContent = "ANALISANDO...";
   $("#result-panel").hidden = false;
   $("#result").textContent = "Enviando somente a captura selecionada para o modelo de visão...";
-  const question = $("#question").value.trim() ||
-    "Leia o material de estudo exibido na captura e explique os conceitos e o raciocínio passo a passo.";
+  const question = "Responda à questão exibida. Mostre somente a resposta e uma breve explicação, em poucas frases.";
   const base64 = imageToAnalyze.split(",")[1];
 
   try {
@@ -382,11 +381,11 @@ $("#practice-confirm").addEventListener("change", () => {
   if (!$("#practice-confirm").checked && state.stream) stopCapture();
   updateAnalyzeButton();
 });
-$("#model").addEventListener("change", updateAnalyzeButton);
+$("#model").addEventListener("change", () => { updateAnalyzeButton(); requestAutoAnalysis(); });
 $("#analyze").addEventListener("click", analyzeCapture);
 $("#auto-analyze").addEventListener("change", () => {
   state.pendingAutoAnalysis = false;
-  if ($( "#auto-analyze" ).checked) requestAutoAnalysis();
+  if ($("#auto-analyze").checked) requestAutoAnalysis();
 });
 $("#minimize").addEventListener("click", () => window.oracleDesktop.minimize());
 $("#close").addEventListener("click", () => window.oracleDesktop.close());
