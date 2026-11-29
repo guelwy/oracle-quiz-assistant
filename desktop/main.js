@@ -2,9 +2,11 @@ const { app, BrowserWindow, desktopCapturer, ipcMain, session } = require("elect
 const { spawn } = require("node:child_process");
 const { randomBytes } = require("node:crypto");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const fs = require("node:fs");
 
 const API_URL = "http://127.0.0.1:8787";
+const RENDERER_URL = pathToFileURL(path.join(__dirname, "index.html")).href;
 let mainWindow;
 let serverProcess;
 let selectedCaptureSource = null;
@@ -92,6 +94,13 @@ async function ensureServer() {
   return false;
 }
 
+function assertTrustedRenderer(event) {
+  if (!mainWindow || event.sender !== mainWindow.webContents
+    || event.senderFrame?.url !== mainWindow.webContents.getURL()) {
+    throw new Error("Origem IPC não autorizada.");
+  }
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 460, height: 780, minWidth: 380, minHeight: 580, show: false,
@@ -99,7 +108,8 @@ function createWindow() {
     backgroundColor: "#090b10", title: "Oracle Quiz Assistant",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true, nodeIntegration: false, sandbox: true
+      contextIsolation: true, nodeIntegration: false, sandbox: true,
+      webSecurity: true, allowRunningInsecureContent: false, webviewTag: false
     }
   });
   mainWindow.setAlwaysOnTop(true, "floating");
@@ -108,13 +118,13 @@ function createWindow() {
   mainWindow.once("ready-to-show", () => mainWindow.show());
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   mainWindow.webContents.on("will-navigate", (event, targetUrl) => {
-    if (!targetUrl.startsWith("file://")) event.preventDefault();
+    if (targetUrl !== RENDERER_URL) event.preventDefault();
   });
   mainWindow.on("closed", () => { mainWindow = null; });
 }
 
 ipcMain.handle("api:request", async (event, request = {}) => {
-  if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("Origem IPC não autorizada.");
+  assertTrustedRenderer(event);
   const { path: apiPath, method = "GET", body } = request;
   if (!["/api/analyze/models", "/api/analyze"].includes(apiPath)
     || !["GET", "POST"].includes(method)
@@ -122,27 +132,33 @@ ipcMain.handle("api:request", async (event, request = {}) => {
     || (apiPath === "/api/analyze" && method !== "POST")) {
     throw new Error("Operação de API não autorizada.");
   }
+  const serializedBody = body === undefined ? undefined : JSON.stringify(body);
+  if (serializedBody !== undefined && Buffer.byteLength(serializedBody) > 5 * 1024 * 1024) {
+    throw new Error("O corpo da solicitação excede o limite permitido.");
+  }
   const response = await fetch(new URL(apiPath, API_URL), {
     method,
     headers: {
       "X-Oracle-API-Token": apiToken,
       ...(body === undefined ? {} : { "Content-Type": "application/json" })
     },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(serializedBody === undefined ? {} : { body: serializedBody }),
     signal: AbortSignal.timeout(65_000)
   });
   const data = await response.json().catch(() => ({ error: "Resposta inválida do servidor." }));
   return { ok: response.ok, status: response.status, data };
 });
 
-ipcMain.handle("capture:list-sources", async () => {
+ipcMain.handle("capture:list-sources", async (event) => {
+  assertTrustedRenderer(event);
   const sources = await desktopCapturer.getSources({
     types: ["screen", "window"], thumbnailSize: { width: 320, height: 180 }, fetchWindowIcons: true
   });
   return sources.filter((source) => !source.name.toLowerCase().includes("oracle quiz assistant"))
     .map((source) => ({ id: source.id, name: source.name, thumbnail: source.thumbnail.toDataURL() }));
 });
-ipcMain.handle("capture:select-source", async (_event, sourceId) => {
+ipcMain.handle("capture:select-source", async (event, sourceId) => {
+  assertTrustedRenderer(event);
   if (typeof sourceId !== "string" || !sourceId) throw new Error("Selecione uma janela ou monitor.");
   const sources = await desktopCapturer.getSources({ types: ["screen", "window"], thumbnailSize: { width: 80, height: 45 } });
   const source = sources.find((item) => item.id === sourceId);
@@ -150,8 +166,8 @@ ipcMain.handle("capture:select-source", async (_event, sourceId) => {
   selectedCaptureSource = source;
   return { selected: true, name: source.name };
 });
-ipcMain.handle("window:minimize", () => mainWindow?.minimize());
-ipcMain.handle("window:close", () => mainWindow?.close());
+ipcMain.handle("window:minimize", (event) => { assertTrustedRenderer(event); mainWindow?.minimize(); });
+ipcMain.handle("window:close", (event) => { assertTrustedRenderer(event); mainWindow?.close(); });
 
 app.whenReady().then(async () => {
   session.defaultSession.setDisplayMediaRequestHandler((_request, callback) => {
