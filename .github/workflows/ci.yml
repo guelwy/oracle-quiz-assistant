@@ -28,6 +28,7 @@ jobs:
           node --check desktop/main.js
           node --check desktop/preload.js
           node --check desktop/renderer.js
+          node --input-type=commonjs -e "const fs=require('node:fs'); const files=['desktop/renderer.js','desktop/preload.js']; for (const file of files) { const source=fs.readFileSync(file,'utf8'); if (/getApiToken|X-Oracle-API-Token|ORACLE_LOCAL_API_TOKEN/.test(source)) throw new Error(file + ' exposes the local API token'); }"
 
   windows-installer:
     runs-on: windows-latest
