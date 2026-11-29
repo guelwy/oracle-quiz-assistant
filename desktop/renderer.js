@@ -105,7 +105,28 @@ function setCaptureButtons(active, paused = false) {
 }
 
 function updateAnalyzeButton() {
-  $("#analyze").disabled = !state.modelsAvailable || !state.lastImage || !$("#practice-confirm").checked || state.busy;
+  const hasConfirmation = $("#practice-confirm").checked;
+  const hasCapture = Boolean(state.lastImage);
+  const hasModel = state.modelsAvailable && Boolean($("#model").value);
+  const ready = hasConfirmation && hasCapture && hasModel && !state.busy;
+  const button = $("#analyze");
+  button.disabled = !ready;
+
+  const status = $("#analyze-status");
+  if (status) {
+    status.textContent = state.busy
+      ? "Análise em andamento..."
+      : !state.modelsAvailable
+        ? "Nenhum modelo de visão disponível. Confira OPENROUTER_VISION_MODELS em server/.env e reinicie o servidor."
+        : !hasModel
+          ? "Aguardando a seleção de um modelo de visão."
+          : !hasConfirmation
+            ? "Confirme o uso de material de estudo ou prática."
+            : !hasCapture
+              ? "Inicie a captura e aguarde a prévia da imagem."
+              : "Pronto para analisar a captura.";
+  }
+  button.title = ready ? "Analisar a captura selecionada" : (status?.textContent || "Aguardando condições para análise");
 }
 
 function sampleFrame() {
@@ -154,6 +175,10 @@ function captureFrame() {
   $("#frame-status").textContent = `Atualizada às ${new Date().toLocaleTimeString("pt-BR")}`;
   updateAnalyzeButton();
 }
+
+video.addEventListener("loadeddata", () => {
+  if (state.stream && !state.paused) captureFrame();
+});
 
 function beginTimer() {
   clearInterval(state.timer);
@@ -327,6 +352,7 @@ $("#practice-confirm").addEventListener("change", () => {
   if (!$("#practice-confirm").checked && state.stream) stopCapture();
   updateAnalyzeButton();
 });
+$("#model").addEventListener("change", updateAnalyzeButton);
 $("#analyze").addEventListener("click", analyzeCapture);
 $("#minimize").addEventListener("click", () => window.oracleDesktop.minimize());
 $("#close").addEventListener("click", () => window.oracleDesktop.close());
