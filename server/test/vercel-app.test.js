@@ -7,6 +7,8 @@ test("serverless app serves health and rejects persistent Chromium startup", asy
   process.env.VERCEL = "1";
 
   const { default: app } = await import("../src/index.js");
+  assert.equal(app.get("trust proxy"), 1);
+
   const server = createServer(app);
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -22,7 +24,9 @@ test("serverless app serves health and rejects persistent Chromium startup", asy
   const address = server.address();
   const baseUrl = `http://127.0.0.1:${address.port}`;
 
-  const health = await fetch(`${baseUrl}/health`);
+  const health = await fetch(`${baseUrl}/health`, {
+    headers: { "x-forwarded-for": "203.0.113.10" }
+  });
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: "ok", version: "0.2.0" });
 
