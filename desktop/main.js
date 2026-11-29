@@ -20,6 +20,10 @@ function getConfigPath() {
 }
 
 function prepareUserConfig() {
+  if (!app.isPackaged) {
+    const developmentConfig = path.join(getServerDirectory(), ".env");
+    if (fs.existsSync(developmentConfig)) return developmentConfig;
+  }
   const configPath = getConfigPath();
   fs.mkdirSync(path.dirname(configPath), { recursive: true });
   if (!fs.existsSync(configPath)) {
@@ -68,8 +72,8 @@ function startServer() {
 
 async function ensureServer() {
   if (await serverIsReady()) return true;
-  if (app.isPackaged) startServer();
-  const maxAttempts = app.isPackaged ? 24 : 60;
+  startServer();
+  const maxAttempts = 24;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 500));
     if (await serverIsReady()) {
@@ -79,7 +83,7 @@ async function ensureServer() {
   }
   mainWindow?.webContents.send("server:status", {
     ready: false,
-    message: app.isPackaged ? "Servidor indisponível. Confira o arquivo de configuração em Dados do aplicativo." : "Servidor de desenvolvimento indisponível. Inicie o projeto com npm run dev."
+    message: app.isPackaged ? "Servidor indisponível. Confira o arquivo de configuração em Dados do aplicativo." : "Servidor local indisponível. Confira as dependências e server/.env."
   });
   return false;
 }
