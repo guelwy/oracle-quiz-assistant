@@ -32,8 +32,8 @@ app.use(express.json({ limit: "5mb" }));
 app.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
 
 function requireLocalApiToken(req, res, next) {
-  if (process.env.VERCEL) return next();
   const expected = process.env.ORACLE_LOCAL_API_TOKEN;
+  if (process.env.VERCEL && !expected) return next();
   const provided = req.get("x-oracle-api-token") || "";
   if (!expected) return res.status(503).json({ error: "Token local da API não foi inicializado." });
   const expectedBuffer = Buffer.from(expected);
