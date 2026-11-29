@@ -44,6 +44,9 @@ jobs:
         run: npx --prefix server playwright install chromium
         env:
           PLAYWRIGHT_BROWSERS_PATH: server/.playwright-browsers
+      - name: Add installer secret-exclusion sentinel
+        shell: pwsh
+        run: Set-Content server/.env "OPENROUTER_API_KEY=CI_SECRET_MUST_NOT_BE_PACKAGED"
       - name: Build Windows NSIS installer
         run: npm run build:win
       - name: Verify installer exists
@@ -52,3 +55,7 @@ jobs:
           $installer = Get-ChildItem release -Filter *.exe | Select-Object -First 1
           if (-not $installer) { throw "Windows installer was not generated." }
           Write-Host "Generated installer: $($installer.FullName)"
+          $packagedServer = "release/win-unpacked/resources/server"
+          if (Test-Path "$packagedServer/.env") { throw "A local .env file was included in the application package." }
+          if (-not (Test-Path "$packagedServer/.env.example")) { throw "The example environment file is missing from the package." }
+          if (-not (Test-Path "$packagedServer/.playwright-browsers")) { throw "The bundled Playwright browser directory is missing." }
