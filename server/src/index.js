@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import analyzeRouter from "./routes/analyze.js";
+import browserRouter from "./routes/browser.js";
 
 const app = express();
 const port = Number(process.env.PORT || 8787);
@@ -49,13 +50,14 @@ app.get("/", (_req, res) => {
 
 app.get("/health", (_req, res) => res.json({ status: "ok", version: "0.2.0" }));
 app.use("/api/analyze", analyzeRouter);
+app.use("/api/browser", browserRouter);
 
 app.use((error, _req, res, _next) => {
   const status = Number.isInteger(error.status) ? error.status : 500;
   if (status >= 500) console.error("[server]", error.message);
   res.status(status).json({
     error: status >= 500
-      ? "Não foi possível concluir a análise. Verifique o servidor e tente novamente."
+      ? "Não foi possível concluir a solicitação. Verifique o servidor e tente novamente."
       : error.message
   });
 });

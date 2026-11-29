@@ -1,0 +1,75 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import {
+  BrowserManager,
+  parseAllowedOrigins,
+  validateNavigationUrl
+} from "../src/services/browser/browser-manager.js";
+
+test("parseAllowedOrigins accepts exact HTTP and HTTPS origins", () => {
+  assert.deepEqual(
+    [...parseAllowedOrigins("http://127.0.0.1:3000,https://practice.example")],
+    ["http://127.0.0.1:3000", "https://practice.example"]
+  );
+});
+
+test("parseAllowedOrigins rejects paths and unsupported protocols", () => {
+  assert.throws(() => parseAllowedOrigins("https://practice.example/path"));
+  assert.throws(() => parseAllowedOrigins("file:///tmp/test"));
+});
+
+test("navigation only accepts explicitly allowed origins", () => {
+  const allowed = new Set(["http://127.0.0.1:3000"]);
+  assert.equal(
+    validateNavigationUrl("http://127.0.0.1:3000/lesson/1", allowed),
+    "http://127.0.0.1:3000/lesson/1"
+  );
+  assert.throws(
+    () => validateNavigationUrl("https://example.com", allowed),
+    { status: 403 }
+  );
+  assert.throws(
+    () => validateNavigationUrl("javascript:alert(1)", allowed),
+    { status: 400 }
+  );
+});
+
+test("manager starts a visible browser, navigates and stops", async () => {
+  const events = new EventEmitter();
+  let closed = false;
+  let currentUrl = "about:blank";
+  const page = {
+    isClosed: () => closed,
+    title: async () => "Test page",
+    url: () => currentUrl,
+    goto: async (url) => { currentUrl = url; }
+  };
+  const context = { newPage: async () => page };
+  const browser = {
+    on: events.on.bind(events),
+    close: async () => { closed = true; events.emit("disconnected"); }
+  };
+  let launchOptions;
+  const manager = new BrowserManager({
+    allowedOrigins: new Set(["http://127.0.0.1:3000"]),
+    chromium: {
+      launch: async (options) => {
+        launchOptions = options;
+        return browser;
+      }
+    }
+  });
+  manager.context = null;
+
+  const started = await manager.start();
+  assert.equal(started.running, true);
+  assert.equal(launchOptions.headless, false);
+
+  const navigated = await manager.navigate("http://127.0.0.1:3000/");
+  assert.equal(navigated.pageUrl, "http://127.0.0.1:3000/");
+  assert.equal(navigated.pageTitle, "Test page");
+
+  const stopped = await manager.stop();
+  assert.equal(stopped.running, false);
+});

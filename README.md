@@ -20,6 +20,7 @@
 - Análise individual ou comparação paralela de até quatro modelos.
 - Histórico local das últimas 30 análises.
 - Chave OpenRouter mantida exclusivamente no backend Node.js.
+- Chromium gerenciado pelo Playwright, iniciado manualmente e com navegação limitada a origens de teste autorizadas.
 
 A captura contínua não envia imagens por padrão. O envio ocorre ao clicar em **Analisar captura** ou, se você ativar explicitamente a opção, quando uma mudança visual relevante for detectada durante uma sessão de estudo/prática.
 
@@ -27,9 +28,9 @@ A captura contínua não envia imagens por padrão. O envio ocorre ao clicar em 
 
 ```text
 desktop/       Aplicativo Electron para Windows
-server/        API Node.js e integração OpenRouter
+server/        API Node.js, integração OpenRouter e Browser Manager
 extension/     Extensão Chromium antiga, mantida como alternativa legada
-docs/          Privacidade e funcionamento da captura
+docs/          Privacidade, navegador e funcionamento da captura
 ```
 
 O aplicativo desktop é a experiência principal. A extensão em `extension/` permanece no repositório para quem já a utiliza.
@@ -51,9 +52,15 @@ npm install
 npm install --prefix server
 ```
 
-3. Crie `server/.env` a partir de `server/.env.example`.
-4. Preencha `OPENROUTER_API_KEY` com sua chave privada.
-5. Inicie o backend e a janela desktop:
+3. Instale o Chromium usado pelo Playwright:
+
+```bash
+npx --prefix server playwright install chromium
+```
+
+4. Crie `server/.env` a partir de `server/.env.example`.
+5. Preencha `OPENROUTER_API_KEY` com sua chave privada e configure `ORACLE_ALLOWED_ORIGINS` com as origens exatas dos seus ambientes de teste.
+6. Inicie o backend e a janela desktop:
 
 ```bash
 npm run dev
@@ -72,6 +79,12 @@ DEFAULT_MODEL=openai/gpt-4o-mini
 ```
 
 Use IDs de modelos que estejam disponíveis na sua conta e aceitem o formato de entrada desejado. Os modelos de visão precisam estar listados em `OPENROUTER_VISION_MODELS`. Para comparação, configure ao menos dois modelos compatíveis. A chave nunca é enviada ao aplicativo desktop.
+
+## Navegador gerenciado
+
+O Browser Manager inicia uma janela Chromium visível somente após uma chamada explícita a `POST /api/browser/start`. O servidor não abre páginas automaticamente. Para navegar, configure primeiro `ORACLE_ALLOWED_ORIGINS` com origens exatas autorizadas. Com a variável vazia, o navegador pode iniciar em branco, mas nenhuma navegação é permitida.
+
+Consulte [docs/BROWSER.md](docs/BROWSER.md) para endpoints, configuração e exemplos PowerShell. Nesta etapa, o navegador ainda não lê questões nem interage com elementos da página.
 
 ## Criar instalador do Windows
 
@@ -100,13 +113,17 @@ O aplicativo não digita, não clica em respostas e não envia formulários. A a
 - `GET /health`: estado do servidor.
 - `GET /api/analyze/models`: modelos de texto e modelos com visão permitidos.
 - `POST /api/analyze`: análise de texto ou de uma imagem de estudo.
+- `GET /api/browser/status`: estado do Chromium gerenciado.
+- `POST /api/browser/start`: inicia Chromium visível.
+- `POST /api/browser/navigate`: navega para uma origem autorizada.
+- `POST /api/browser/stop`: encerra o Chromium.
 
 Para análise com imagem, a API exige `practiceModeConfirmed: true`, aceita no máximo uma imagem JPEG, PNG ou WEBP e limita o tamanho do arquivo. O servidor valida os modelos de visão separadamente.
 
 ## Testes
 
 ```bash
-npm test
+npm test --prefix server
 ```
 
 ## Privacidade e segurança
@@ -116,6 +133,7 @@ npm test
 - Capturas são processadas localmente até você solicitar uma análise.
 - O histórico é armazenado localmente no perfil do aplicativo.
 - A chave OpenRouter fica em `server/.env`, nunca no frontend, no repositório ou em commits.
+- A navegação do Chromium é bloqueada por padrão e exige uma lista explícita de origens autorizadas.
 - `.env`, `node_modules`, `dist` e `release` são ignorados pelo Git.
 - Consulte [docs/PRIVACY.md](docs/PRIVACY.md) para detalhes.
 
