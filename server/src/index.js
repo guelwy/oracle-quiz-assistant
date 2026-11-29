@@ -1,4 +1,5 @@
 import "dotenv/config";
+import crypto from "node:crypto";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -8,51 +9,45 @@ import browserRouter from "./routes/browser.js";
 
 const app = express();
 const port = Number(process.env.PORT || 8787);
-
-// Vercel terminates TLS and forwards the original client address.
 app.set("trust proxy", process.env.VERCEL ? 1 : false);
+
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  if (origin === "null") return true; // Electron file:// origin; protected by local API token below.
+  let parsed;
+  try { parsed = new URL(origin); } catch { return false; }
+  if (parsed.origin !== origin) return false;
+  if (parsed.protocol === "chrome-extension:" || parsed.protocol === "moz-extension:") return true;
+  if (parsed.protocol === "http:" && ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname)) return true;
+  return Boolean(process.env.VERCEL_URL && origin === `https://${process.env.VERCEL_URL}`);
+}
 
 app.use(helmet());
 app.use(cors({
   origin(origin, callback) {
-    if (
-      !origin ||
-      origin === "null" ||
-      origin.startsWith("chrome-extension://") ||
-      origin.startsWith("moz-extension://") ||
-      origin.startsWith("http://localhost") ||
-      origin.startsWith("http://127.0.0.1") ||
-      (process.env.VERCEL_URL && origin === `https://${process.env.VERCEL_URL}`)
-    ) {
-      return callback(null, true);
-    }
+    if (isAllowedOrigin(origin)) return callback(null, true);
     return callback(new Error("Origem não permitida."));
   }
 }));
 app.use(express.json({ limit: "5mb" }));
 app.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
 
-app.get("/", (_req, res) => {
-  res.type("html").send(`<!doctype html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090b10">
-  <title>Oracle Quiz Assistant</title>
-</head>
-<body style="margin:0;padding:48px 24px;background:#090b10;color:#f4f6fb;font-family:Arial,sans-serif">
-  <main style="max-width:640px;margin:8vh auto;padding:32px;border:1px solid #252b38;border-radius:16px;background:#11151e">
-    <p style="color:#8b9bb4;letter-spacing:.16em;font-size:12px">ORACLE QUIZ ASSISTANT</p>
-    <h1 style="margin-bottom:8px">API em execução</h1>
-    <p style="color:#b7c0d0;line-height:1.6">O servidor está ativo. A interface flutuante do Oracle é iniciada pelo aplicativo desktop.</p>
-    <p><a href="/health" style="color:#91baff">Verificar status do servidor</a></p>
-  </main>
-</body>
-</html>`);
-});
+function requireLocalApiToken(req, res, next) {
+  if (process.env.VERCEL) return next();
+  const expected = process.env.ORACLE_LOCAL_API_TOKEN;
+  const provided = req.get("x-oracle-api-token") || "";
+  if (!expected) return res.status(503).json({ error: "Token local da API não foi inicializado." });
+  const expectedBuffer = Buffer.from(expected);
+  const providedBuffer = Buffer.from(provided);
+  if (expectedBuffer.length !== providedBuffer.length || !crypto.timingSafeEqual(expectedBuffer, providedBuffer)) {
+    return res.status(401).json({ error: "Autenticação local inválida." });
+  }
+  return next();
+}
 
+app.get("/", (_req, res) => res.json({ name: "Oracle Quiz Assistant API", status: "ok" }));
 app.get("/health", (_req, res) => res.json({ status: "ok", version: "0.2.0" }));
+app.use("/api", requireLocalApiToken);
 app.use("/api/analyze", analyzeRouter);
 app.use("/api/browser", browserRouter);
 
@@ -66,12 +61,9 @@ app.use((error, _req, res, _next) => {
   });
 });
 
-// Vercel imports the Express app as a serverless function. Local desktop mode
-// starts a persistent HTTP server so the Electron app can call localhost.
 if (!process.env.VERCEL) {
   app.listen(port, "127.0.0.1", () => {
     console.log(`Oracle Quiz Assistant API ativa em http://127.0.0.1:${port}`);
   });
 }
-
 export default app;
