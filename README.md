@@ -1,142 +1,181 @@
 # Oracle Quiz Assistant
 
 **Versão:** 0.2.0  
-**Plataforma principal:** Windows 10/11  
-**Objetivo:** companheiro flutuante de estudos que observa, sob comando explícito, uma janela ou tela escolhida pelo usuário e transforma materiais de prática em explicações didáticas usando modelos multimodais do OpenRouter.
+**Plataforma desktop:** Windows 10/11  
+**Tecnologias:** Electron, Node.js, Express, Playwright e OpenRouter
 
-> **Uso responsável:** o Oracle foi projetado para estudar materiais próprios, exercícios de prática e conteúdos de revisão. Não o utilize durante provas, avaliações em andamento, ambientes monitorados ou atividades nas quais assistência externa não seja permitida. A captura fica visível, pode ser pausada imediatamente e nenhuma imagem é enviada por padrão: o modo automático exige ativação explícita pelo usuário.
+O Oracle Quiz Assistant é um aplicativo desktop de apoio aos estudos. Ele permite selecionar uma janela ou monitor, acompanhar mudanças visuais e enviar uma captura para análise por modelos multimodais configurados no OpenRouter.
+
+> **Uso responsável:** utilize o Oracle em exercícios próprios, simulados de prática e materiais de revisão. Não use durante provas, avaliações em andamento ou atividades que proíbam assistência externa. A captura é iniciada pelo usuário e a análise automática é opcional e vem desativada.
 
 ## Funcionalidades
 
-- Janela desktop compacta, redimensionável e sempre no topo.
-- Seleção explícita de uma janela ou monitor para captura.
-- Captura local contínua em intervalo configurável.
-- Indicador visual de captura ativa, com controles de pausar, retomar e encerrar.
-- Detecção local de mudanças na imagem para evitar atualizações desnecessárias.
-- Prévia da captura antes de qualquer envio.
-- Confirmação de material de estudo antes de iniciar a captura e analisar imagens.
-- Análise manual ou automática opcional quando uma mudança visual relevante é detectada, sempre com confirmação prévia de uso em estudo/prática.
-- Envio de uma captura por vez para modelos com suporte a visão.
-- Análise individual ou comparação paralela de até quatro modelos.
-- Histórico local das últimas 30 análises.
-- Chave OpenRouter mantida exclusivamente no backend Node.js.
-- Chromium gerenciado pelo Playwright, iniciado manualmente e com navegação limitada a origens de teste autorizadas.
+- Interface desktop compacta, redimensionável e sempre no topo.
+- Seleção explícita da janela ou monitor que será capturado.
+- Captura local com prévia e detecção de mudanças visuais.
+- Análise manual ou análise automática opcional após confirmação de uso em estudo/prática.
+- Consulta a modelos com visão pelo OpenRouter, com tentativa sequencial de modelos alternativos quando um falha.
+- Modo de comparação de até quatro modelos compatíveis.
+- Histórico local das últimas análises.
+- Chave da API mantida no backend, fora do frontend.
+- Chromium visível gerenciado pelo Playwright para ambientes de teste autorizados.
+- API Express que pode rodar localmente ou como função serverless na Vercel.
 
-A captura contínua não envia imagens por padrão. O envio ocorre ao clicar em **Analisar captura** ou, se você ativar explicitamente a opção, quando uma mudança visual relevante for detectada durante uma sessão de estudo/prática.
+A captura contínua não significa envio contínuo. Por padrão, as imagens permanecem no dispositivo até o usuário solicitar uma análise. O envio automático só acontece se essa opção for ativada explicitamente.
 
 ## Arquitetura
 
-```text
-desktop/       Aplicativo Electron para Windows
-server/        API Node.js, integração OpenRouter e Browser Manager
-extension/     Extensão Chromium antiga, mantida como alternativa legada
-docs/          Privacidade, navegador e funcionamento da captura
-```
+| Diretório | Responsabilidade |
+| --- | --- |
+| `desktop/` | Aplicativo Electron e interface desktop |
+| `server/` | API Express, integração OpenRouter e Browser Manager |
+| `extension/` | Extensão Chromium legada |
+| `docs/` | Documentação de privacidade e navegador |
 
-O aplicativo desktop é a experiência principal. A extensão em `extension/` permanece no repositório para quem já a utiliza.
+A Vercel hospeda somente a API HTTP. A interface Electron e a sessão persistente do Chromium são executadas no computador do usuário. O Browser Manager não inicia Chromium no ambiente serverless da Vercel.
 
 ## Requisitos
 
-- Windows 10 ou Windows 11.
+- Windows 10 ou Windows 11 para executar o aplicativo desktop.
 - Node.js 20 ou superior.
-- Chave de API do OpenRouter e créditos disponíveis na conta.
-- Permissão do Windows para compartilhar a janela ou tela escolhida.
+- Uma chave OpenRouter com acesso e créditos para os modelos escolhidos.
+- Chromium instalado pelo Playwright para usar o navegador gerenciado localmente.
 
-## Instalação e execução em desenvolvimento
+## Instalação e execução local
 
-1. Clone o repositório e abra a pasta do projeto no terminal.
-2. Instale as dependências do aplicativo e do servidor:
+Clone o repositório:
+
+```bash
+git clone https://github.com/guelwy/oracle-quiz-assistant.git
+cd oracle-quiz-assistant
+```
+
+Instale as dependências:
 
 ```bash
 npm install
 npm install --prefix server
-```
-
-3. Instale o Chromium usado pelo Playwright:
-
-```bash
 npx --prefix server playwright install chromium
 ```
 
-4. Crie `server/.env` a partir de `server/.env.example`.
-5. Preencha `OPENROUTER_API_KEY` com sua chave privada e configure `ORACLE_ALLOWED_ORIGINS` com as origens exatas dos seus ambientes de teste.
-6. Inicie o backend e a janela desktop:
+Crie o arquivo de ambiente a partir do exemplo.
+
+PowerShell:
+
+```powershell
+Copy-Item .\server\.env.example .\server\.env
+```
+
+Edite `server/.env` e informe sua chave:
+
+```env
+OPENROUTER_API_KEY=sua_chave_aqui
+```
+
+Depois, inicie o servidor e o aplicativo desktop:
 
 ```bash
 npm run dev
 ```
 
-O backend fica disponível em `http://127.0.0.1:8787`. A janela Electron inicia junto com o comando de desenvolvimento.
+A API local fica disponível em `http://127.0.0.1:8787`.
 
-### Configuração dos modelos
+**Nunca** coloque sua chave real no README, no frontend, em commits ou em capturas de tela públicas. O arquivo `server/.env` é local e não deve ser enviado ao Git.
 
-No arquivo local `server/.env`:
+## Configuração dos modelos
+
+As opções ficam em `server/.env`. O arquivo `server/.env.example` contém valores iniciais:
 
 ```env
-OPENROUTER_MODELS=openai/gpt-4o-mini,google/gemini-2.0-flash-001,deepseek/deepseek-v3.2
-OPENROUTER_VISION_MODELS=openai/gpt-4o-mini,google/gemini-2.0-flash-001
-DEFAULT_MODEL=openai/gpt-4o-mini
+OPENROUTER_MODELS=google/gemma-4-26b-a4b-it:free,openrouter/free,google/gemini-3.1-flash-lite
+OPENROUTER_VISION_MODELS=google/gemma-4-26b-a4b-it:free,openrouter/free,google/gemini-3.1-flash-lite
+OPENROUTER_MAX_TOKENS=512
+DEFAULT_MODEL=google/gemma-4-26b-a4b-it:free
 ```
 
-Use IDs de modelos que estejam disponíveis na sua conta e aceitem o formato de entrada desejado. Os modelos de visão precisam estar listados em `OPENROUTER_VISION_MODELS`. Para comparação, configure ao menos dois modelos compatíveis. A chave nunca é enviada ao aplicativo desktop.
+Use identificadores de modelos que estejam disponíveis na sua conta. Para analisar imagens, o modelo precisa aceitar entrada visual e estar listado em `OPENROUTER_VISION_MODELS`. O modo de comparação precisa de pelo menos dois modelos compatíveis. Disponibilidade, limites gratuitos e créditos dependem do provedor e podem mudar.
 
 ## Navegador gerenciado
 
-O Browser Manager inicia uma janela Chromium visível somente após uma chamada explícita a `POST /api/browser/start`. O servidor não abre páginas automaticamente. Para navegar, configure primeiro `ORACLE_ALLOWED_ORIGINS` com origens exatas autorizadas. Com a variável vazia, o navegador pode iniciar em branco, mas nenhuma navegação é permitida.
+O Browser Manager inicia uma janela Chromium visível somente após uma solicitação explícita. Para navegar, configure `ORACLE_ALLOWED_ORIGINS` em `server/.env` com as origens exatas dos ambientes que você controla ou tem autorização para testar:
 
-Consulte [docs/BROWSER.md](docs/BROWSER.md) para endpoints, configuração e exemplos PowerShell. Nesta etapa, o navegador ainda não lê questões nem interage com elementos da página.
+```env
+ORACLE_ALLOWED_ORIGINS=http://127.0.0.1:3000,https://seu-ambiente-de-testes.example
+```
 
-## Criar instalador do Windows
+Informe apenas origens, sem caminhos. Se a variável estiver vazia, a navegação fica bloqueada.
 
-Depois de instalar as dependências e configurar `server/.env`, execute:
+Nesta versão, o Browser Manager inicia, consulta, navega para origens permitidas e encerra o Chromium. Ele **não** lê questões da página, seleciona respostas nem clica ou envia formulários. O Chromium persistente funciona apenas no desktop/local, não na Vercel.
+
+Consulte [docs/BROWSER.md](docs/BROWSER.md) para os endpoints e exemplos PowerShell.
+
+## API HTTP
+
+A API local e a função serverless da Vercel expõem:
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `GET` | `/` | Página simples indicando que a API está ativa |
+| `GET` | `/health` | Estado do servidor |
+| `GET` | `/api/analyze/models` | Modelos de texto e modelos com visão configurados |
+| `POST` | `/api/analyze` | Análise de texto ou de uma captura |
+| `GET` | `/api/browser/status` | Estado do Chromium gerenciado |
+| `POST` | `/api/browser/start` | Inicia o Chromium local |
+| `POST` | `/api/browser/navigate` | Navega para uma origem autorizada |
+| `POST` | `/api/browser/stop` | Encerra o Chromium |
+
+Para análise por imagem, a API exige `practiceModeConfirmed: true`, aceita no máximo uma imagem JPEG, PNG ou WEBP e limita o arquivo a 3 MB. O servidor valida os modelos de visão separadamente.
+
+No ambiente serverless da Vercel, `/api/browser/status` informa que não há navegador ativo e a tentativa de iniciar o Chromium retorna HTTP 501. Isso é intencional: funções serverless não mantêm a sessão persistente usada pelo aplicativo desktop.
+
+## API hospedada na Vercel
+
+A API de produção está disponível em:
+
+**[oracle-quiz-assistant.vercel.app](https://oracle-quiz-assistant.vercel.app)**
+
+Endpoints úteis:
+
+- [Status](https://oracle-quiz-assistant.vercel.app/health)
+- [Modelos disponíveis](https://oracle-quiz-assistant.vercel.app/api/analyze/models)
+- [Status do navegador](https://oracle-quiz-assistant.vercel.app/api/browser/status)
+
+Para habilitar análises pela API hospedada, configure as variáveis de ambiente necessárias no projeto Vercel, especialmente `OPENROUTER_API_KEY`, `OPENROUTER_MODELS`, `OPENROUTER_VISION_MODELS` e `DEFAULT_MODEL`. Não é necessário configurar essas variáveis na Vercel para executar a aplicação desktop com o servidor local.
+
+A hospedagem da API não publica nem substitui o aplicativo Electron para Windows.
+
+## Gerar instalador do Windows
+
+Em um ambiente Windows com as dependências instaladas:
 
 ```bash
 npm run build:win
 ```
 
-O instalador NSIS será gerado em `release/`. O processo de build inclui a pasta do servidor e suas dependências locais. Não publique instaladores que contenham uma chave pessoal. Para distribuir o aplicativo, cada pessoa deve configurar sua própria chave no arquivo de ambiente do servidor.
-
-## Como usar
-
-1. Abra o Oracle Quiz Assistant.
-2. Marque a confirmação de que o conteúdo é material de estudo ou prática.
-3. Escolha a janela ou o monitor que deseja acompanhar.
-4. Defina o intervalo de captura e clique em **Iniciar captura**.
-5. A prévia será atualizada quando houver mudanças visuais relevantes.
-6. Por padrão, revise a imagem e clique em **Analisar captura**. Se quiser, ative **Analisar automaticamente quando detectar uma mudança relevante** para enviar novas capturas alteradas sem clicar a cada vez.
-7. Para interromper a observação, clique em **Parar**. **Pausar** interrompe as novas capturas sem encerrar a sessão.
-
-O aplicativo não digita, não clica em respostas e não envia formulários. A análise exige a confirmação de material de estudo/prática. A análise automática é opcional e vem desativada.
-
-## API
-
-- `GET /health`: estado do servidor.
-- `GET /api/analyze/models`: modelos de texto e modelos com visão permitidos.
-- `POST /api/analyze`: análise de texto ou de uma imagem de estudo.
-- `GET /api/browser/status`: estado do Chromium gerenciado.
-- `POST /api/browser/start`: inicia Chromium visível.
-- `POST /api/browser/navigate`: navega para uma origem autorizada.
-- `POST /api/browser/stop`: encerra o Chromium.
-
-Para análise com imagem, a API exige `practiceModeConfirmed: true`, aceita no máximo uma imagem JPEG, PNG ou WEBP e limita o tamanho do arquivo. O servidor valida os modelos de visão separadamente.
+O instalador NSIS é gerado em `release/`. O empacotamento deve ser validado em Windows antes de distribuir o instalador. Cada usuário deve configurar sua própria chave OpenRouter no ambiente local do servidor.
 
 ## Testes
 
+Execute a suíte automatizada do servidor:
+
 ```bash
-npm test --prefix server
+npm test
 ```
 
 ## Privacidade e segurança
 
-- A captura de tela é iniciada somente depois de uma ação do usuário e usa o seletor de fontes do aplicativo.
-- O indicador de captura permanece visível enquanto a sessão estiver ativa.
-- Capturas são processadas localmente até você solicitar uma análise.
+- A captura começa somente após uma ação explícita do usuário.
+- O usuário escolhe a janela ou monitor e pode pausar ou encerrar a captura.
+- As imagens são processadas localmente até uma análise ser solicitada.
+- A análise automática vem desativada.
 - O histórico é armazenado localmente no perfil do aplicativo.
-- A chave OpenRouter fica em `server/.env`, nunca no frontend, no repositório ou em commits.
-- A navegação do Chromium é bloqueada por padrão e exige uma lista explícita de origens autorizadas.
-- `.env`, `node_modules`, `dist` e `release` são ignorados pelo Git.
-- Consulte [docs/PRIVACY.md](docs/PRIVACY.md) para detalhes.
+- A chave OpenRouter fica no backend, em `server/.env`.
+- A navegação do Chromium exige uma lista explícita de origens autorizadas.
+- A API usa Helmet, CORS e limite de requisições.
+- Arquivos de ambiente e diretórios de dependências/build não devem ser versionados.
+
+Leia [docs/PRIVACY.md](docs/PRIVACY.md) para mais detalhes.
 
 ## Licença
 
-Ainda não foi definida uma licença de distribuição. Até que isso seja feito, não presuma permissões de redistribuição do código.
+Este repositório ainda não declara uma licença de distribuição. Até que uma licença seja adicionada, não presuma permissões de redistribuição ou uso do código.
