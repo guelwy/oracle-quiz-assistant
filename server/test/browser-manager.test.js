@@ -24,6 +24,10 @@ test("request target validation blocks DNS rebinding and private network destina
   await assert.rejects(() => validateRequestTarget("http://private.attacker.example/", allowed,
     async () => [{ address: "10.0.0.8", family: 4 }]));
   await assert.rejects(() => validateRequestTarget("http://192.168.1.1/", allowed));
+  await assert.rejects(() => validateRequestTarget("https://private-v6.example/", allowed,
+    async () => [{ address: "fd00::1", family: 6 }]));
+  await assert.doesNotReject(() => validateRequestTarget("https://public-v6.example/", allowed,
+    async () => [{ address: "2606:4700:4700::1111", family: 6 }]));
   await assert.doesNotReject(() => validateRequestTarget("https://cdn.example/assets.js", allowed,
     async () => [{ address: "8.8.8.8", family: 4 }]));
 });
