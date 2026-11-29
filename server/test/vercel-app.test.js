@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+
+test("serverless app serves health and rejects persistent Chromium startup", async (t) => {
+  const previousVercel = process.env.VERCEL;
+  process.env.VERCEL = "1";
+
+  const { default: app } = await import("../src/index.js");
+  const server = createServer(app);
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    if (previousVercel === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = previousVercel;
+  });
+
+  const address = server.address();
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  const health = await fetch(`${baseUrl}/health`);
+  assert.equal(health.status, 200);
+  assert.deepEqual(await health.json(), { status: "ok", version: "0.2.0" });
+
+  const browserStatus = await fetch(`${baseUrl}/api/browser/status`);
+  assert.equal(browserStatus.status, 200);
+  assert.equal((await browserStatus.json()).running, false);
+
+  const browserStart = await fetch(`${baseUrl}/api/browser/start`, { method: "POST" });
+  assert.equal(browserStart.status, 501);
+});
