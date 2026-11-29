@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { BrowserManager, parseAllowedOrigins, validateNavigationUrl } from "../src/services/browser/browser-manager.js";
+import { BrowserManager, parseAllowedOrigins, validateNavigationUrl, validateRequestTarget } from "../src/services/browser/browser-manager.js";
 
 test("parseAllowedOrigins accepts exact HTTP and HTTPS origins", () => {
   assert.deepEqual([...parseAllowedOrigins("http://127.0.0.1:3000,https://practice.example")],
@@ -17,6 +17,15 @@ test("navigation only accepts explicitly allowed origins", () => {
   assert.throws(() => validateNavigationUrl("https://example.com", allowed), { status: 403 });
   assert.throws(() => validateNavigationUrl("http://127.0.0.1.attacker.example", allowed), { status: 403 });
   assert.throws(() => validateNavigationUrl("javascript:alert(1)", allowed), { status: 400 });
+});
+test("request target validation blocks DNS rebinding and private network destinations", async () => {
+  const allowed = new Set(["http://127.0.0.1:3000"]);
+  await assert.doesNotReject(() => validateRequestTarget("http://127.0.0.1:3000/", allowed));
+  await assert.rejects(() => validateRequestTarget("http://private.attacker.example/", allowed,
+    async () => [{ address: "10.0.0.8", family: 4 }]));
+  await assert.rejects(() => validateRequestTarget("http://192.168.1.1/", allowed));
+  await assert.doesNotReject(() => validateRequestTarget("https://cdn.example/assets.js", allowed,
+    async () => [{ address: "8.8.8.8", family: 4 }]));
 });
 test("manager enforces allowlist on browser document requests", async () => {
   const events = new EventEmitter();
