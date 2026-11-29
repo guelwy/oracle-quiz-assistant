@@ -56,6 +56,7 @@ function startServer() {
       ...process.env,
       ELECTRON_RUN_AS_NODE: "1",
       DOTENV_CONFIG_PATH: configPath,
+      PLAYWRIGHT_BROWSERS_PATH: path.join(serverDirectory, ".playwright-browsers"),
       ORACLE_LOCAL_API_TOKEN: apiToken,
       HOST: "127.0.0.1"
     }
